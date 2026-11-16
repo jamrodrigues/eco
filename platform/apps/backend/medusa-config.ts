@@ -111,6 +111,9 @@ module.exports = defineConfig({
       resolve: "./src/modules/product-reviews",
     },
     {
+      resolve: "./src/modules/banners",
+    },
+    {
       resolve: "./src/modules/store-coins",
     },
     {
