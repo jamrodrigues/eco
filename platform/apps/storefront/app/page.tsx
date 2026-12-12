@@ -7,11 +7,14 @@ import BottomNav from "@/components/BottomNav"
 import Footer from "@/components/Footer"
 import MotorcycleFitmentBar from "@/components/MotorcycleFitmentBar"
 import { brandConfig } from "@/config/brand.config"
-import { getFlashSale, listProducts } from "@/lib/medusa"
+import { getBanners, getFlashSale, listProducts } from "@/lib/medusa"
 
 export default async function HomePage() {
-  const { products, count } = await listProducts({ limit: 24, offset: 0 })
-  const sale = await getFlashSale()
+  const [{ products, count }, sale, banners] = await Promise.all([
+    listProducts({ limit: 24, offset: 0 }),
+    getFlashSale(),
+    getBanners(),
+  ])
   // Sem product_ids, listProducts devolveria o catalogo inteiro: nao buscar.
   const saleProducts =
     sale.active && sale.product_ids.length > 0
@@ -21,7 +24,7 @@ export default async function HomePage() {
   return (
     <>
       <Header />
-      <HeroBanner />
+      <HeroBanner slides={banners} />
       {brandConfig.features.enableVehicleFitmentFilter && (
         <div className="max-w-container mx-auto px-4 mt-3">
           <MotorcycleFitmentBar />

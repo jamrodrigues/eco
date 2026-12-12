@@ -158,6 +158,26 @@ export async function getFlashSale(): Promise<FlashSale> {
   )
 }
 
+export type Banner = {
+  id: string
+  image_url: string
+  image_url_mobile: string | null
+  alt: string
+  title: string | null
+  link: string | null
+}
+
+/**
+ * Banners ativos do carrossel da home (cadastrados no admin).
+ * Qualquer falha (rota ausente, 500, rede) vira lista vazia: a home cai no
+ * banner estatico e nao quebra.
+ */
+export async function getBanners(): Promise<Banner[]> {
+  return medusaFetch<{ banners: Banner[] }>("/store/banners")
+    .then((data) => (Array.isArray(data?.banners) ? data.banners : []))
+    .catch((): Banner[] => [])
+}
+
 const PRODUCT_DETAIL_FIELDS = [
   "id",
   "title",
