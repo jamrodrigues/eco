@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 type Banner = {
   id: string
   image_url: string
+  image_url_mobile: string | null
   alt: string
   title: string | null
   link: string | null
@@ -15,6 +16,7 @@ type Banner = {
 
 type BannerForm = {
   image_url: string
+  image_url_mobile: string
   alt: string
   title: string
   link: string
@@ -26,6 +28,7 @@ type BannerForm = {
 
 const EMPTY_FORM: BannerForm = {
   image_url: "",
+  image_url_mobile: "",
   alt: "",
   title: "",
   link: "",
@@ -33,6 +36,14 @@ const EMPTY_FORM: BannerForm = {
   active: true,
   starts_at: "",
   ends_at: "",
+}
+
+// O admin roda no dominio da API; caminhos "/images/..." pertencem ao storefront.
+// Constante fixa (import.meta.env nao passa no tsc deste projeto, CommonJS).
+const STOREFRONT_URL = "https://vruumoto.com.br"
+
+function previewSrc(url: string): string {
+  return url.startsWith("/") ? `${STOREFRONT_URL}${url}` : url
 }
 
 async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -92,6 +103,7 @@ function windowLabel(banner: Banner): string {
 function bannerToForm(banner: Banner): BannerForm {
   return {
     image_url: banner.image_url,
+    image_url_mobile: banner.image_url_mobile ?? "",
     alt: banner.alt,
     title: banner.title ?? "",
     link: banner.link ?? "",
@@ -156,6 +168,7 @@ const BannersPage = () => {
     setError(null)
     const body = {
       image_url: form.image_url.trim(),
+      image_url_mobile: form.image_url_mobile.trim() || null,
       alt: form.alt.trim(),
       title: form.title.trim() || null,
       link: form.link.trim() || null,
@@ -245,12 +258,28 @@ const BannersPage = () => {
             {banners.map((banner) => (
               <tr key={banner.id} style={{ borderBottom: "1px solid #f3f4f6", verticalAlign: "top" }}>
                 <td style={{ padding: 8 }}>
-                  <img
-                    src={banner.image_url}
-                    alt={banner.alt}
-                    width={160}
-                    style={{ width: 160, height: "auto", borderRadius: 4, display: "block" }}
-                  />
+                  <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                    <div>
+                      <img
+                        src={previewSrc(banner.image_url)}
+                        alt={banner.alt}
+                        width={160}
+                        style={{ width: 160, height: "auto", borderRadius: 4, display: "block" }}
+                      />
+                      <span style={{ fontSize: 11, color: "#6b7280" }}>Desktop</span>
+                    </div>
+                    {banner.image_url_mobile && (
+                      <div>
+                        <img
+                          src={previewSrc(banner.image_url_mobile)}
+                          alt={`${banner.alt} (celular)`}
+                          width={80}
+                          style={{ width: 80, height: "auto", borderRadius: 4, display: "block" }}
+                        />
+                        <span style={{ fontSize: 11, color: "#6b7280" }}>Celular</span>
+                      </div>
+                    )}
+                  </div>
                 </td>
                 <td style={{ padding: 8 }}>{banner.title || <span style={{ color: "#9ca3af" }}>—</span>}</td>
                 <td style={{ padding: 8 }}>{banner.sort_order}</td>
@@ -285,7 +314,7 @@ const BannersPage = () => {
           {editingId ? "Editar banner" : "Novo banner"}
         </h2>
         <p style={{ color: "#92400e", background: "#fef3c7", padding: "8px 10px", borderRadius: 6, fontSize: 13 }}>
-          Imagem: 1600×400 (desktop) — use uma URL pública ou um arquivo em /images/ do storefront
+          Desktop: 1592×470 px (proporção 3,4:1). Celular (opcional): 750×360 px (2:1); sem imagem de celular, a do desktop é cortada nas laterais — deixe o texto no centro. Use uma URL https:// ou um arquivo em /images/ do storefront.
         </p>
 
         <label style={labelStyle}>
@@ -295,6 +324,16 @@ const BannersPage = () => {
             value={form.image_url}
             onChange={(e) => setField("image_url", e.target.value)}
             placeholder="/images/banner-verao.jpg ou https://..."
+            style={inputStyle}
+          />
+        </label>
+
+        <label style={labelStyle}>
+          URL da imagem para celular (opcional)
+          <input
+            value={form.image_url_mobile}
+            onChange={(e) => setField("image_url_mobile", e.target.value)}
+            placeholder="/images/banner-verao-mobile.jpg ou https://..."
             style={inputStyle}
           />
         </label>

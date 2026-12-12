@@ -18,6 +18,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const banners = filterActiveBanners(all, new Date()).map((banner) => ({
     id: banner.id,
     image_url: banner.image_url,
+    image_url_mobile: banner.image_url_mobile ?? null,
     alt: banner.alt,
     title: banner.title,
     link: banner.link,

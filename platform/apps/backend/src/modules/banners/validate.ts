@@ -5,6 +5,7 @@
  */
 export type BannerPatch = {
   image_url?: string
+  image_url_mobile?: string | null
   alt?: string
   title?: string | null
   link?: string | null
@@ -20,6 +21,20 @@ export type BannerValidation =
 
 const IMAGE_MESSAGE =
   'image_url deve começar com "/" (arquivo em /images/ do storefront) ou com "https://".'
+
+const IMAGE_MOBILE_MESSAGE =
+  'image_url_mobile deve começar com "/" (arquivo em /images/ do storefront) ou com "https://".'
+
+const LINK_MESSAGE =
+  'link deve começar com "/" (caminho interno, nunca "//") ou com "https://".'
+
+// Caminho interno ("/x", nunca "//x") ou https://. Rejeita "\\" e caracteres de
+// controle: o navegador os normaliza ("/\\x", "/<tab>/x" viram "//x").
+// Mesma regra em storefront/src/components/HeroCarousel.tsx (isSafeLink): manter iguais.
+function isSafeRef(raw: string): boolean {
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return false
+  return (raw.startsWith("/") && raw[1] !== "/") || raw.startsWith("https://")
+}
 
 function isPresent(body: Record<string, unknown>, key: string): boolean {
   return key in body && body[key] !== undefined
@@ -48,10 +63,25 @@ export function parseBannerInput(input: unknown, mode: "create" | "update"): Ban
   if (mode === "create" || isPresent(body, "image_url")) {
     const raw = typeof body.image_url === "string" ? body.image_url.trim() : ""
     if (!raw) return { ok: false, message: "image_url é obrigatório." }
-    if (!raw.startsWith("/") && !raw.startsWith("https://")) {
+    if (!isSafeRef(raw)) {
       return { ok: false, message: IMAGE_MESSAGE }
     }
     data.image_url = raw
+  }
+
+  if (isPresent(body, "image_url_mobile")) {
+    const value = body.image_url_mobile
+    if (value === null || (typeof value === "string" && !value.trim())) {
+      data.image_url_mobile = null
+    } else if (typeof value !== "string") {
+      return { ok: false, message: "image_url_mobile deve ser texto." }
+    } else {
+      const raw = value.trim()
+      if (!isSafeRef(raw)) {
+        return { ok: false, message: IMAGE_MOBILE_MESSAGE }
+      }
+      data.image_url_mobile = raw
+    }
   }
 
   if (mode === "create" || isPresent(body, "alt")) {
@@ -69,6 +99,7 @@ export function parseBannerInput(input: unknown, mode: "create" | "update"): Ban
   if (isPresent(body, "link")) {
     const r = optionalText(body.link, "link")
     if (!r.ok) return r
+    if (r.value !== null && !isSafeRef(r.value)) return { ok: false, message: LINK_MESSAGE }
     data.link = r.value
   }
 
