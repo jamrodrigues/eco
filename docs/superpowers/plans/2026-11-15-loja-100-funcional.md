@@ -367,3 +367,5 @@ Fazer só quando entrar o catálogo real:
 3. MANTER `images/vruumoto/hero-banner.jpg` (banner padrão sem banner cadastrado) e `images/vruumoto/kit-relacao-freio.jpg` (usados em `public/assets/manifest.json`), ou trocar pelos definitivos da marca.
 
 Apagar do container não adianta: os arquivos vêm do git e voltam no deploy. Produto real sobe a foto pelo admin, que grava no volume `/app/.medusa/server/static`.
+
+> Backend: dependencias de producao instaladas no build, nao no start, deployado em 2026-12-12 — commit 081ec7e; start_command do Coolify trocado (sem npm install). Deployment `oiv7wu9shofc0qjvjyfzjaqz` finished 15:42:48 UTC.
