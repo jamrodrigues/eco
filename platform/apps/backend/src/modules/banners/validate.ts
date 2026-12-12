@@ -33,7 +33,9 @@ const LINK_MESSAGE =
 // Mesma regra em storefront/src/components/HeroCarousel.tsx (isSafeLink): manter iguais.
 function isSafeRef(raw: string): boolean {
   if (/[\\\u0000-\u001f\u007f]/.test(raw)) return false
-  return (raw.startsWith("/") && raw[1] !== "/") || raw.startsWith("https://")
+  if ((raw.startsWith("/") && raw[1] !== "/") || raw.startsWith("https://")) return true
+  // Teste local do upload (backend em http://localhost:9000): nunca em producao.
+  return process.env.NODE_ENV !== "production" && /^http:\/\/localhost(:\d+)?\//.test(raw)
 }
 
 function isPresent(body: Record<string, unknown>, key: string): boolean {

@@ -1,6 +1,12 @@
+import path from 'path'
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+
+// O Medusa serve /static a partir de <baseDir>/static (nao configuravel) e, em
+// producao, o cwd e .medusa/server. upload_dir tem que apontar para esse mesmo
+// diretorio, e e nele que o volume persistente do Coolify precisa ser montado.
+const FILE_UPLOAD_DIR = path.join(process.cwd(), "static")
 
 module.exports = defineConfig({
   projectConfig: {
@@ -15,6 +21,23 @@ module.exports = defineConfig({
     }
   },
   modules: [
+    {
+      resolve: "@medusajs/medusa/file",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-local",
+            id: "local",
+            options: {
+              upload_dir: FILE_UPLOAD_DIR,
+              private_upload_dir: FILE_UPLOAD_DIR,
+              backend_url:
+                process.env.FILE_BACKEND_URL || "http://localhost:9000/static",
+            },
+          },
+        ],
+      },
+    },
     {
       resolve: "@medusajs/medusa/payment",
       options: {

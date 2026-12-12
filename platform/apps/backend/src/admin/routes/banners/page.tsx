@@ -1,5 +1,6 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { useEffect, useState } from "react"
+import BannerImageUploader from "../../components/banner-image-uploader"
 
 type Banner = {
   id: string
@@ -123,6 +124,7 @@ const BannersPage = () => {
   const [form, setForm] = useState<BannerForm>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [showUploader, setShowUploader] = useState(false)
 
   async function load() {
     setLoading(true)
@@ -160,6 +162,7 @@ const BannersPage = () => {
   function cancelEdit() {
     setEditingId(null)
     setForm(EMPTY_FORM)
+    setShowUploader(false)
   }
 
   async function save(event: React.FormEvent) {
@@ -316,6 +319,42 @@ const BannersPage = () => {
         <p style={{ color: "#92400e", background: "#fef3c7", padding: "8px 10px", borderRadius: 6, fontSize: 13 }}>
           Desktop: 1592×470 px (proporção 3,4:1). Celular (opcional): 750×360 px (2:1); sem imagem de celular, a do desktop é cortada nas laterais — deixe o texto no centro. Use uma URL https:// ou um arquivo em /images/ do storefront.
         </p>
+
+        <div style={{ display: "grid", gap: 6 }}>
+          <button
+            type="button"
+            onClick={() => setShowUploader((v) => !v)}
+            style={{ ...buttonStyle("#374151"), justifySelf: "start" }}
+          >
+            {showUploader ? "Fechar envio de imagem" : "Enviar imagem e recortar"}
+          </button>
+          {showUploader && (
+            <BannerImageUploader
+              disabled={saving}
+              onDone={({ desktop, mobile }) => {
+                setForm((current) => ({ ...current, image_url: desktop, image_url_mobile: mobile }))
+                setShowUploader(false)
+              }}
+            />
+          )}
+        </div>
+
+        {(form.image_url || form.image_url_mobile) && (
+          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            {form.image_url && (
+              <div>
+                <img src={previewSrc(form.image_url)} alt="Prévia desktop" style={{ width: 240, borderRadius: 4, display: "block" }} />
+                <span style={{ fontSize: 11, color: "#6b7280" }}>Desktop</span>
+              </div>
+            )}
+            {form.image_url_mobile && (
+              <div>
+                <img src={previewSrc(form.image_url_mobile)} alt="Prévia celular" style={{ width: 120, borderRadius: 4, display: "block" }} />
+                <span style={{ fontSize: 11, color: "#6b7280" }}>Celular</span>
+              </div>
+            )}
+          </div>
+        )}
 
         <label style={labelStyle}>
           URL da imagem

@@ -92,3 +92,32 @@ describe("parseBannerInput destinos disfarcados", () => {
     })
   }
 })
+
+describe("parseBannerInput http://localhost (so fora de producao)", () => {
+  const original = process.env.NODE_ENV
+  afterEach(() => {
+    process.env.NODE_ENV = original
+  })
+  const local = "http://localhost:9000/static/123-banner.webp"
+
+  it("aceita fora de producao em image_url, image_url_mobile e link", () => {
+    process.env.NODE_ENV = "development"
+    for (const field of ["image_url", "image_url_mobile", "link"]) {
+      expect(parseBannerInput({ ...base, [field]: local }, "create").ok).toBe(true)
+    }
+  })
+
+  it("rejeita em producao", () => {
+    process.env.NODE_ENV = "production"
+    for (const field of ["image_url", "image_url_mobile", "link"]) {
+      expect(parseBannerInput({ ...base, [field]: local }, "create").ok).toBe(false)
+    }
+  })
+
+  it("nunca aceita hosts que apenas comecam com localhost", () => {
+    process.env.NODE_ENV = "development"
+    for (const v of ["http://localhost.evil.com/a.jpg", "http://localhost@evil.com/a.jpg", "http://evil.com/a.jpg"]) {
+      expect(parseBannerInput({ ...base, image_url: v }, "create").ok).toBe(false)
+    }
+  })
+})
