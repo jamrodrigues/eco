@@ -307,6 +307,8 @@
 
 ## PR 5 — Carrossel controlado pelo admin
 
+> PR 5 deployado em 2026-12-12 — commits b2f4a76/c83df86/4c406bd (backend e storefront).
+
 ### Task 14: Módulo `banners` + rotas + página admin
 
 **Files:**
