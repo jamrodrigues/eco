@@ -358,3 +358,12 @@
 - Rodar o `@qa` (ou revisor) no diff antes de aceitar.
 
 > Upload de banner (recorte desktop+celular) e admin em pt-BR deployados em 2026-12-12 — commits 36c04f5 e 80c91c9 (backend); volume /app/.medusa/server/static; env FILE_BACKEND_URL. Deployment `n1ixs7dyyq43gwyyv2mg2sco` finished 14:46 UTC.
+
+## Pendência — limpeza das imagens fixas do seed (decidido em 2026-12-12)
+
+Fazer só quando entrar o catálogo real:
+1. Apagar os produtos de demonstração pelo admin.
+2. Num commit: remover `platform/apps/storefront/public/images/products/` e ajustar `platform/apps/backend/src/scripts/seed-br.ts`, que referencia essas imagens.
+3. MANTER `images/vruumoto/hero-banner.jpg` (banner padrão sem banner cadastrado) e `images/vruumoto/kit-relacao-freio.jpg` (usados em `public/assets/manifest.json`), ou trocar pelos definitivos da marca.
+
+Apagar do container não adianta: os arquivos vêm do git e voltam no deploy. Produto real sobe a foto pelo admin, que grava no volume `/app/.medusa/server/static`.
