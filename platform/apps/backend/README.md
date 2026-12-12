@@ -1,3 +1,4 @@
+<!-- Lockfile: gere o package-lock.json com npm 11.6.1 (`npx -y npm@11.6.1 install --package-lock-only`), o npm do build Coolify/nixpacks (Node 24). Com outro npm o `npm ci` do container pode recusar o lock. Mude package.json e lock sempre juntos. -->
 <p align="center">
   <a href="https://www.medusajs.com">
   <picture>
