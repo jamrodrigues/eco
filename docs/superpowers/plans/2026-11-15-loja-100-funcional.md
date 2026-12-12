@@ -356,3 +356,5 @@
 
 - Anotar no `REGISTRO.md` do Hubia uma linha e, na nota "Projeto eco" do Basic Memory, o que mudou (o coordenador faz isso, não o agente implementador).
 - Rodar o `@qa` (ou revisor) no diff antes de aceitar.
+
+> Upload de banner (recorte desktop+celular) e admin em pt-BR deployados em 2026-12-12 — commits 36c04f5 e 80c91c9 (backend); volume /app/.medusa/server/static; env FILE_BACKEND_URL. Deployment `n1ixs7dyyq43gwyyv2mg2sco` finished 14:46 UTC.
