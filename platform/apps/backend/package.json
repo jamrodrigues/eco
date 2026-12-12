@@ -13,8 +13,8 @@
     "medusa"
   ],
   "scripts": {
-    "build": "medusa build",
-    "start": "cd .medusa/server && npm install --omit=dev && npx medusa db:migrate && npx medusa start",
+    "build": "medusa build && cd .medusa/server && npm install --omit=dev --no-audit --no-fund",
+    "start": "cd .medusa/server && npx medusa db:migrate && npx medusa start",
     "dev": "medusa develop",
     "lint": "medusa lint",
     "seed": "medusa exec ./src/scripts/seed-br.ts",
