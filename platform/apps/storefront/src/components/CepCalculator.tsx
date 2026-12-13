@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { getShippingByCep, formatBRL } from "@/lib/medusa"
-import MaterialIcon from "./MaterialIcon"
+import { brandConfig } from "@/config/brand.config"
 
 function maskCep(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 8)
@@ -71,11 +71,10 @@ export default function CepCalculator() {
               <span className="font-semibold">{formatBRL(opt.amount)}</span>
             </div>
           ))}
-          {result.hyperlocal_match && (
-            <p className="text-freeShipping text-xs font-semibold flex items-center gap-1">
-              <MaterialIcon name="local_shipping" className="text-sm" /> Frete Grátis com cupom disponível para sua região
-            </p>
-          )}
+          <div className="flex items-center justify-between border border-black/[.09] rounded px-3 py-2">
+            <span>Retirar na Loja ({brandConfig.shipsFromLabel})</span>
+            <span className="font-semibold text-freeShipping">Grátis</span>
+          </div>
         </div>
       )}
     </div>

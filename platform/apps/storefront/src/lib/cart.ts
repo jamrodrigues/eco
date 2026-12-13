@@ -1,6 +1,7 @@
 "use client"
 
 import { BACKEND_URL, PUBLISHABLE_KEY, REGION_ID, SALES_CHANNEL_ID } from "./medusa"
+import { getSessionToken } from "./auth"
 
 const CART_ID_KEY = "ecommerce_cart_id"
 
@@ -58,8 +59,6 @@ export type Cart = {
 export type BrPricing = {
   item_total: number
   shipping_total: number
-  store_coupon_discount: number
-  free_shipping_discount: number
   coins_discount: number
   pix_discount: number
   total: number
@@ -76,8 +75,13 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   })
   if (!response.ok) {
-    const body = await response.text()
-    throw new Error(`Cart ${path} -> ${response.status}: ${body}`)
+    // Mensagem do backend (Medusa: { type, message }); quem exibe passa por
+    // friendlyError (src/lib/errors.ts) para sair em pt-BR.
+    const body = await response.json().catch(() => ({}))
+    throw Object.assign(new Error(body?.message || `Erro ${response.status}`), {
+      status: response.status,
+      path,
+    })
   }
   return response.json()
 }
@@ -317,40 +321,21 @@ export async function getCartCoins(cartId: string) {
   )
 }
 
-export const STORE_COUPON_CODE = "CUPOMLOJA5"
-// Limiar de UX só: a Promotion nativa (ver seed-store-coupon-promotion.ts
-// no backend) não tem mais regra de mínimo-gasto server-side (Medusa não
-// suporta esse atributo de regra nesta versão — ver comentário no seed).
-// Isso só decide quando mostrar/permitir marcar o checkbox do cupom.
-export const STORE_COUPON_MIN_SPEND = 5000
-
-export async function addPromoCode(cartId: string, code: string) {
-  const { cart } = await fetchJson<{ cart: Cart }>(`/store/carts/${cartId}/promotions`, {
-    method: "POST",
-    body: JSON.stringify({ promo_codes: [code] }),
-  })
-  return cart
-}
-
-export async function removePromoCode(cartId: string, code: string) {
-  const { cart } = await fetchJson<{ cart: Cart }>(`/store/carts/${cartId}/promotions`, {
-    method: "DELETE",
-    body: JSON.stringify({ promo_codes: [code] }),
-  })
-  return cart
-}
-
 export async function applyBrDiscounts(
   cartId: string,
   opts: {
-    free_shipping?: boolean
     coins_to_redeem?: number
     is_pix_selected?: boolean
   }
 ) {
   const { br_pricing } = await fetchJson<{ br_pricing: BrPricing }>(
     `/store/carts/${cartId}/br-discounts`,
-    { method: "POST", body: JSON.stringify(opts) }
+    {
+      method: "POST",
+      // Moedas exigem cliente logado dono do carrinho: manda o bearer quando há sessão.
+      headers: getSessionToken() ? { Authorization: `Bearer ${getSessionToken()}` } : undefined,
+      body: JSON.stringify(opts),
+    }
   )
   return br_pricing
 }

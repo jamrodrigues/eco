@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { brandConfig } from "@/config/brand.config"
 import { confirmPasswordReset } from "@/lib/auth"
+import { friendlyError } from "@/lib/errors"
 
 export default function RedefinirSenhaPage() {
   return (
@@ -38,11 +39,7 @@ function RedefinirSenhaForm() {
       await confirmPasswordReset(token, email, password)
       setDone(true)
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível redefinir a senha. O link pode ter expirado."
-      )
+      setError(friendlyError(err, "Não foi possível redefinir a senha. O link pode ter expirado."))
     } finally {
       setSubmitting(false)
     }

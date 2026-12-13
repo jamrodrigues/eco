@@ -15,10 +15,6 @@ import {
   updateCartDetails,
   addShippingMethod,
   applyBrDiscounts,
-  addPromoCode,
-  removePromoCode,
-  STORE_COUPON_CODE,
-  STORE_COUPON_MIN_SPEND,
   createPaymentCollection,
   createPaymentSession,
   completeCart,
@@ -29,6 +25,18 @@ import {
   clearStoredCartId,
 } from "@/lib/cart"
 import { getCurrentCustomer, getSessionToken } from "@/lib/auth"
+import { listMyAddresses } from "@/lib/addresses"
+import { friendlyError } from "@/lib/errors"
+import { shippingView, pixLine } from "@/lib/checkout-pricing"
+import { createLatestQueue } from "@/lib/latest-queue"
+import { brandConfig } from "@/config/brand.config"
+import {
+  EMPTY_CHECKOUT_ADDRESS,
+  addressFromSaved,
+  isValidCep,
+  normalizeUf,
+  validateCheckoutForm,
+} from "@/lib/checkout-address"
 
 const STANDARD_SHIPPING_OPTION_ID = process.env.NEXT_PUBLIC_STANDARD_SHIPPING_OPTION_ID || ""
 const EXPRESS_SHIPPING_OPTION_ID = process.env.NEXT_PUBLIC_EXPRESS_SHIPPING_OPTION_ID || ""
@@ -102,8 +110,7 @@ function describeMpTokenError(err: unknown): string {
       .filter((m): m is string => Boolean(m))
     if (messages.length > 0) return Array.from(new Set(messages)).join(" ")
   }
-  if (err instanceof Error && err.message) return err.message
-  return "Não foi possível validar os dados do cartão. Verifique e tente novamente."
+  return friendlyError(err, "Não foi possível validar os dados do cartão. Verifique e tente novamente.")
 }
 
 type ShippingMethodId = "standard" | "express" | "pickup"
@@ -130,7 +137,7 @@ const shippingMethodOptions: {
     id: "pickup",
     optionId: PICKUP_SHIPPING_OPTION_ID,
     label: "Retirar na Loja",
-    description: "grátis, Loja Física Matriz",
+    description: `grátis — retire em ${brandConfig.address ?? "nossa loja"}`,
   },
 ]
 
@@ -153,8 +160,6 @@ export default function CheckoutPage() {
   const [cart, setCart] = useState<Cart | null | undefined>(undefined)
   const [pricing, setPricing] = useState<BrPricing | null>(null)
   const [coinsBalance, setCoinsBalance] = useState<number | null>(null)
-  const [useCoupon, setUseCoupon] = useState(true)
-  const [useFreeShipping, setUseFreeShipping] = useState(true)
   const [useCoins, setUseCoins] = useState(false)
   const [method, setMethod] = useState<PaymentMethod>("pix")
   const [shippingMethod, setShippingMethod] = useState<ShippingMethodId>("standard")
@@ -163,6 +168,16 @@ export default function CheckoutPage() {
   const [placing, setPlacing] = useState(false)
   const [toggling, setToggling] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [pricingError, setPricingError] = useState<string | null>(null)
+  // CEP+modalidade para os quais o frete já foi calculado (evita recalcular à toa).
+  const shippingKeyRef = useRef<string | null>(null)
+  // Fila "só a mais recente" para o cálculo de frete + contador para só a
+  // última resposta do recálculo de preços valer (evita respostas
+  // atrasadas sobrescreverem as novas).
+  const [shipQueue] = useState(() => createLatestQueue())
+  const recalcSeq = useRef(0)
+  const [ready, setReady] = useState(false)
 
   const [cardHolderName, setCardHolderName] = useState("")
   const [installments, setInstallments] = useState(1)
@@ -175,47 +190,79 @@ export default function CheckoutPage() {
     securityCode?: MpFieldElement
   }>({})
 
-  const [address, setAddress] = useState({
-    first_name: "Cliente",
-    last_name: "Convidado",
-    phone: "11999999999",
-    address_1: "Av. Paulista, 1000",
-    neighborhood: "",
-    city: "São Paulo",
-    province: "SP",
-    postal_code: "01310-100",
-    country_code: "br",
-    cpf: "",
-  })
+  // Começa vazio: nunca pré-preencher com endereço fictício. Se o cliente
+  // tiver endereço salvo, ele é carregado no efeito de inicialização.
+  const [address, setAddress] = useState(EMPTY_CHECKOUT_ADDRESS)
   const [email, setEmail] = useState("")
 
+  /**
+   * Recalcula os descontos BR (moedas e Pix) no backend. Devolve o
+   * `BrPricing` confirmado, ou null se não foi possível: nesse caso o
+   * pedido não pode ser enviado.
+   */
   async function recalc(
     c: Cart,
     coinsOn: boolean,
-    couponOn: boolean,
-    freeShipOn: boolean,
     pixOn: boolean,
     balanceOverride?: number | null
-  ) {
-    let fresh = c
-    const eligibleCoupon = couponOn && fresh.item_subtotal >= STORE_COUPON_MIN_SPEND
-    const couponCurrentlyApplied = fresh.item_total < fresh.item_subtotal
-    if (eligibleCoupon && !couponCurrentlyApplied) {
-      fresh = await addPromoCode(fresh.id, STORE_COUPON_CODE)
-      setCart(fresh)
-    } else if (!eligibleCoupon && couponCurrentlyApplied) {
-      fresh = await removePromoCode(fresh.id, STORE_COUPON_CODE)
-      setCart(fresh)
-    }
-
+  ): Promise<BrPricing | null> {
+    const seq = ++recalcSeq.current
     const balance = balanceOverride ?? coinsBalance
-    const br = await applyBrDiscounts(fresh.id, {
-      free_shipping: freeShipOn,
-      coins_to_redeem: coinsOn ? Math.min(450, trueAvailableCoins(fresh, balance)) : 0,
-      is_pix_selected: pixOn,
-    })
-    setPricing(br)
+    try {
+      const br = await applyBrDiscounts(c.id, {
+        coins_to_redeem: coinsOn ? Math.min(450, trueAvailableCoins(c, balance)) : 0,
+        is_pix_selected: pixOn,
+      })
+      if (seq === recalcSeq.current) {
+        setPricing(br)
+        setPricingError(null)
+      }
+      return br
+    } catch (err) {
+      if (seq === recalcSeq.current) {
+        setPricing(null)
+        setPricingError(friendlyError(err, "Não foi possível calcular os valores do pedido agora."))
+      }
+      return null
+    }
   }
+
+  // Chave do frete que o carrinho deveria ter: CEP + modalidade (retirada
+  // não depende de CEP).
+  function shippingKeyFor(methodId: ShippingMethodId, postalCode: string) {
+    const digits = postalCode.replace(/\D/g, "")
+    if (methodId === "pickup") return "-:pickup"
+    return isValidCep(digits) ? `${digits}:${methodId}` : null
+  }
+
+  // Frete: roda sempre que CEP válido ou modalidade mudam, em fila serial
+  // (só a mais recente pendente). Antes era disparado no onChange do CEP e
+  // podia se perder/atropelar, calculando só na segunda digitação.
+  useEffect(() => {
+    if (!ready || !cart) return
+    const key = shippingKeyFor(shippingMethod, address.postal_code)
+    if (!key || shippingKeyRef.current === key) return
+    const opt = shippingMethodOptions.find((o) => o.id === shippingMethod)
+    if (!opt?.optionId) return
+    const cartId = cart.id
+    shipQueue.enqueue(async () => {
+      if (shippingKeyRef.current === key) return
+      setChangingShipping(true)
+      try {
+        await addShippingMethod(cartId, opt.optionId)
+        shippingKeyRef.current = key
+        const fresh = await getCartIfExists()
+        if (!fresh) return
+        setCart(fresh)
+        await recalc(fresh, useCoins, method === "pix")
+      } catch (err) {
+        setError(friendlyError(err, "Não foi possível calcular o frete."))
+      } finally {
+        setChangingShipping(false)
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, cart?.id, shippingMethod, address.postal_code])
 
   useEffect(() => {
     ;(async () => {
@@ -235,15 +282,27 @@ export default function CheckoutPage() {
         return
       }
       setEmail(customer.email)
-      setAddress((prev) => ({
-        ...prev,
-        first_name: customer.first_name || prev.first_name,
-        last_name: customer.last_name || prev.last_name,
-      }))
+
+      // Endereço salvo do cliente (padrão de entrega, ou o primeiro). Falha
+      // ao carregar não bloqueia: o formulário simplesmente começa vazio.
+      const saved = await listMyAddresses(token).catch(() => [])
+      const initialAddress = {
+        ...EMPTY_CHECKOUT_ADDRESS,
+        first_name: customer.first_name || "",
+        last_name: customer.last_name || "",
+        phone: customer.phone || "",
+        ...Object.fromEntries(
+          Object.entries(addressFromSaved(saved) ?? {}).filter(([, v]) => v)
+        ),
+      }
+      setAddress(initialAddress)
 
       await linkCustomerToCart(c.id, token)
-      if (c.shipping_methods.length === 0 && STANDARD_SHIPPING_OPTION_ID) {
+      // Frete só com CEP válido (endereço salvo); senão, o cliente informa o CEP.
+      const initialCep = initialAddress.postal_code.replace(/\D/g, "")
+      if (isValidCep(initialCep) && STANDARD_SHIPPING_OPTION_ID) {
         await addShippingMethod(c.id, STANDARD_SHIPPING_OPTION_ID)
+        shippingKeyRef.current = `${initialCep}:standard`
       }
       const { coins_balance } = await getCartCoins(c.id)
       setCoinsBalance(coins_balance)
@@ -251,8 +310,9 @@ export default function CheckoutPage() {
       setCart(fresh)
       const alreadyUsingCoins = alreadyRedeemedCoins(fresh) > 0
       setUseCoins(alreadyUsingCoins)
-      if (fresh) await recalc(fresh, alreadyUsingCoins, true, true, true, coins_balance)
-      checkHyperlocal(address.postal_code)
+      if (fresh) await recalc(fresh, alreadyUsingCoins, true, coins_balance)
+      checkHyperlocal(initialAddress.postal_code)
+      setReady(true)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -354,24 +414,18 @@ export default function CheckoutPage() {
     }
   }
 
-  async function handleToggle(
-    next: Partial<{ coupon: boolean; freeShipping: boolean; coins: boolean; method: PaymentMethod }>
-  ) {
+  async function handleToggle(next: Partial<{ coins: boolean; method: PaymentMethod }>) {
     if (!cart || toggling) return
     setToggling(true)
     try {
-      const couponOn = next.coupon ?? useCoupon
-      const freeShipOn = next.freeShipping ?? useFreeShipping
       const coinsOn = next.coins ?? useCoins
       const nextMethod = next.method ?? method
-      setUseCoupon(couponOn)
-      setUseFreeShipping(freeShipOn)
       setUseCoins(coinsOn)
       setMethod(nextMethod)
       const fresh = await getCartIfExists()
       if (!fresh) return
       setCart(fresh)
-      await recalc(fresh, coinsOn, couponOn, freeShipOn, nextMethod === "pix")
+      await recalc(fresh, coinsOn, nextMethod === "pix")
     } finally {
       setToggling(false)
     }
@@ -388,20 +442,10 @@ export default function CheckoutPage() {
     }
   }
 
-  async function handleShippingMethodChange(next: ShippingMethodId) {
-    const opt = shippingMethodOptions.find((o) => o.id === next)
-    if (!cart || !opt?.optionId || changingShipping || shippingMethod === next) return
-    setChangingShipping(true)
-    try {
-      await addShippingMethod(cart.id, opt.optionId)
-      setShippingMethod(next)
-      const fresh = await getCartIfExists()
-      if (!fresh) return
-      setCart(fresh)
-      await recalc(fresh, useCoins, useCoupon, useFreeShipping, method === "pix")
-    } finally {
-      setChangingShipping(false)
-    }
+  function handleShippingMethodChange(next: ShippingMethodId) {
+    // O efeito de frete faz o resto (add + recalc) em fila.
+    if (changingShipping || shippingMethod === next) return
+    setShippingMethod(next)
   }
 
   /**
@@ -410,7 +454,7 @@ export default function CheckoutPage() {
    * separados pro payer do boleto. Extrai o último grupo de dígitos como
    * número; o resto (sem pontuação à direita) vira o nome da rua.
    */
-  function buildPayerAddress() {
+  function buildPayerAddress(address: typeof EMPTY_CHECKOUT_ADDRESS) {
     const raw = address.address_1.trim()
     const match = raw.match(/^(.*?)[,\s]*([0-9]+)\s*$/)
     const streetName = match ? match[1].trim() : raw
@@ -427,8 +471,29 @@ export default function CheckoutPage() {
 
   async function handlePlaceOrder() {
     if (!cart) return
-    setPlacing(true)
     setError(null)
+    const isPickup = shippingMethod === "pickup"
+    // Estado por extenso ("São Paulo") vira sigla; retirada usa o endereço
+    // da loja como endereço do pedido.
+    const orderAddress = isPickup
+      ? { ...address, ...brandConfig.pickupAddress }
+      : { ...address, province: normalizeUf(address.province) }
+    const errors = validateCheckoutForm({ address: orderAddress, email, method, pickup: isPickup })
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) {
+      setError("Confira os campos destacados antes de continuar.")
+      return
+    }
+    const wantedKey = shippingKeyFor(shippingMethod, address.postal_code)
+    if (!wantedKey || cart.shipping_methods.length === 0) {
+      setError(isPickup ? "Aguarde a confirmação da retirada na loja." : "Informe um CEP válido para calcular o frete.")
+      return
+    }
+    if (shippingKeyRef.current !== wantedKey || changingShipping) {
+      setError("Aguarde: o frete ainda está sendo calculado.")
+      return
+    }
+    setPlacing(true)
     try {
       // Resolve o gateway ativo ANTES de qualquer coisa específica da MP: se
       // o admin trocou pro Pagar.me (ex.: MP fora do ar), o cartão não pode
@@ -445,7 +510,7 @@ export default function CheckoutPage() {
         if (!address.cpf.replace(/\D/g, "")) {
           throw new Error("Informe o CPF do titular (campo CPF acima).")
         }
-        if (method === "boleto" && !address.neighborhood.trim()) {
+        if (method === "boleto" && !orderAddress.neighborhood.trim()) {
           throw new Error("Informe o bairro do endereço de entrega.")
         }
       }
@@ -462,9 +527,12 @@ export default function CheckoutPage() {
 
       await updateCartDetails(cart.id, {
         email,
-        shipping_address: address,
+        shipping_address: orderAddress,
       })
-      await recalc(cart, useCoins, useCoupon, useFreeShipping, method === "pix")
+      const confirmed = await recalc(cart, useCoins, method === "pix")
+      if (!confirmed) {
+        throw new Error("Não foi possível confirmar os valores do pedido. Tente novamente.")
+      }
 
       const paymentCollection = await createPaymentCollection(cart.id)
       const cpfDigitsForOrder = address.cpf.replace(/\D/g, "")
@@ -474,7 +542,7 @@ export default function CheckoutPage() {
               payer_cpf: cpfDigitsForOrder,
               payer_first_name: address.first_name,
               payer_last_name: address.last_name,
-              payer_address: buildPayerAddress(),
+              payer_address: buildPayerAddress(orderAddress),
               cart_id: cart.id,
             }
           : method === "pix"
@@ -500,7 +568,8 @@ export default function CheckoutPage() {
 
       const result = await completeCart(cart.id)
       if (result.type === "order" && result.order) {
-        const total = pricing?.total ?? cart.total
+        // total confirmado pelo recálculo acima, não o `pricing` da closure
+        const total = confirmed.total
         clearStoredCartId()
         router.push(
           `/pedido/${result.order.id}/sucesso?cart_id=${cart.id}&display_id=${result.order.display_id}&total=${total}&method=${method}`
@@ -509,7 +578,7 @@ export default function CheckoutPage() {
         setError("Não foi possível concluir o pedido. Tente novamente.")
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao finalizar o pedido.")
+      setError(friendlyError(e, "Erro ao finalizar o pedido."))
     } finally {
       setPlacing(false)
     }
@@ -526,6 +595,11 @@ export default function CheckoutPage() {
   if (!cart) return null
 
   const displayTotal = pricing?.total ?? cart.total
+  const cepOk = isValidCep(address.postal_code)
+  const isPickup = shippingMethod === "pickup"
+  const shipCalculated = cart.shipping_methods.length > 0 && (isPickup || cepOk)
+  const ship = shippingView(cart.shipping_total, pricing)
+  const pix = pixLine(pricing, method)
 
   return (
     <>
@@ -551,73 +625,130 @@ export default function CheckoutPage() {
             />
             <div className="p-4">
               <div className="flex items-center justify-between mb-2">
-                <h2 className="font-semibold text-sm">Endereço de Entrega</h2>
-                <span className="text-[10px] bg-canvas px-1.5 py-0.5 rounded">Padrão</span>
+                <h2 className="font-semibold text-sm">{isPickup ? "Dados para Retirada" : "Endereço de Entrega"}</h2>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <input
-                  value={address.first_name}
-                  onChange={(e) => setAddress({ ...address, first_name: e.target.value })}
-                  placeholder="Nome"
-                  className="border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.last_name}
-                  onChange={(e) => setAddress({ ...address, last_name: e.target.value })}
-                  placeholder="Sobrenome"
-                  className="border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.phone}
-                  onChange={(e) => setAddress({ ...address, phone: e.target.value })}
-                  placeholder="Telefone"
-                  className="border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.postal_code}
-                  onChange={(e) => setAddress({ ...address, postal_code: e.target.value })}
-                  onBlur={(e) => checkHyperlocal(e.target.value)}
-                  placeholder="CEP"
-                  className="border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.address_1}
-                  onChange={(e) => setAddress({ ...address, address_1: e.target.value })}
-                  placeholder="Endereço completo"
-                  className="col-span-2 border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.neighborhood}
-                  onChange={(e) => setAddress({ ...address, neighborhood: e.target.value })}
-                  placeholder="Bairro (obrigatório para Boleto)"
-                  required={method === "boleto"}
-                  className="col-span-2 border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.city}
-                  onChange={(e) => setAddress({ ...address, city: e.target.value })}
-                  placeholder="Cidade"
-                  className="border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.province}
-                  onChange={(e) => setAddress({ ...address, province: e.target.value })}
-                  placeholder="UF"
-                  className="border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="E-mail"
-                  className="col-span-2 border border-black/[.09] rounded px-2 py-1.5"
-                />
-                <input
-                  value={address.cpf}
-                  onChange={(e) => setAddress({ ...address, cpf: e.target.value })}
-                  placeholder="CPF (obrigatório para Pix/Boleto/Cartão)"
-                  required={method === "pix" || method === "boleto" || method === "card"}
-                  className="col-span-2 border border-black/[.09] rounded px-2 py-1.5"
-                />
+                <Field error={fieldErrors.first_name}>
+                  <input
+                    value={address.first_name}
+                    onChange={(e) => setAddress({ ...address, first_name: e.target.value })}
+                    placeholder="Nome"
+                    autoComplete="given-name"
+                    aria-invalid={!!fieldErrors.first_name}
+                    className={inputClass(fieldErrors.first_name)}
+                  />
+                </Field>
+                <Field error={fieldErrors.last_name}>
+                  <input
+                    value={address.last_name}
+                    onChange={(e) => setAddress({ ...address, last_name: e.target.value })}
+                    placeholder="Sobrenome"
+                    autoComplete="family-name"
+                    aria-invalid={!!fieldErrors.last_name}
+                    className={inputClass(fieldErrors.last_name)}
+                  />
+                </Field>
+                <Field error={fieldErrors.phone}>
+                  <input
+                    value={address.phone}
+                    onChange={(e) => setAddress({ ...address, phone: e.target.value })}
+                    placeholder="Telefone com DDD"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    aria-invalid={!!fieldErrors.phone}
+                    className={inputClass(fieldErrors.phone)}
+                  />
+                </Field>
+                {isPickup ? (
+                  <div className="col-span-2 rounded border border-black/[.09] bg-canvas px-3 py-2 text-xs text-textSecondary">
+                    <p className="font-semibold text-textPrimary">Retirada na loja — frete grátis</p>
+                    <p>
+                      {brandConfig.legalName ? `${brandConfig.legalName} — ` : ""}
+                      {brandConfig.address}
+                    </p>
+                    <p>Avisaremos quando o pedido estiver pronto para retirada.</p>
+                  </div>
+                ) : (
+                  <>
+                <Field error={fieldErrors.postal_code}>
+                  <input
+                    value={address.postal_code}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      setAddress({ ...address, postal_code: value })
+                      if (isValidCep(value)) checkHyperlocal(value)
+                    }}
+                    onBlur={(e) => checkHyperlocal(e.target.value)}
+                    placeholder="CEP"
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                    aria-invalid={!!fieldErrors.postal_code}
+                    className={inputClass(fieldErrors.postal_code)}
+                  />
+                </Field>
+                <Field error={fieldErrors.address_1} className="col-span-2">
+                  <input
+                    value={address.address_1}
+                    onChange={(e) => setAddress({ ...address, address_1: e.target.value })}
+                    placeholder="Endereço completo (rua e número)"
+                    autoComplete="street-address"
+                    aria-invalid={!!fieldErrors.address_1}
+                    className={inputClass(fieldErrors.address_1)}
+                  />
+                </Field>
+                <Field error={fieldErrors.neighborhood} className="col-span-2">
+                  <input
+                    value={address.neighborhood}
+                    onChange={(e) => setAddress({ ...address, neighborhood: e.target.value })}
+                    placeholder="Bairro (obrigatório para Boleto)"
+                    aria-invalid={!!fieldErrors.neighborhood}
+                    className={inputClass(fieldErrors.neighborhood)}
+                  />
+                </Field>
+                <Field error={fieldErrors.city}>
+                  <input
+                    value={address.city}
+                    onChange={(e) => setAddress({ ...address, city: e.target.value })}
+                    placeholder="Cidade"
+                    autoComplete="address-level2"
+                    aria-invalid={!!fieldErrors.city}
+                    className={inputClass(fieldErrors.city)}
+                  />
+                </Field>
+                <Field error={fieldErrors.province}>
+                  <input
+                    value={address.province}
+                    onChange={(e) => setAddress({ ...address, province: e.target.value })}
+                    placeholder="UF"
+                    maxLength={2}
+                    autoComplete="address-level1"
+                    aria-invalid={!!fieldErrors.province}
+                    className={inputClass(fieldErrors.province)}
+                  />
+                </Field>
+                  </>
+                )}
+                <Field error={fieldErrors.email} className="col-span-2">
+                  <input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="E-mail"
+                    autoComplete="email"
+                    inputMode="email"
+                    aria-invalid={!!fieldErrors.email}
+                    className={inputClass(fieldErrors.email)}
+                  />
+                </Field>
+                <Field error={fieldErrors.cpf} className="col-span-2">
+                  <input
+                    value={address.cpf}
+                    onChange={(e) => setAddress({ ...address, cpf: e.target.value })}
+                    placeholder="CPF (obrigatório para Pix/Boleto/Cartão)"
+                    inputMode="numeric"
+                    aria-invalid={!!fieldErrors.cpf}
+                    className={inputClass(fieldErrors.cpf)}
+                  />
+                </Field>
               </div>
             </div>
           </div>
@@ -645,6 +776,7 @@ export default function CheckoutPage() {
               {shippingMethodOptions.map((opt) => {
                 const disabled =
                   !opt.optionId ||
+                  (opt.id !== "pickup" && !cepOk) ||
                   changingShipping ||
                   (opt.id === "express" && !hyperlocalAvailable)
                 return (
@@ -654,7 +786,7 @@ export default function CheckoutPage() {
                     disabled={disabled}
                     onClick={() => handleShippingMethodChange(opt.id)}
                     className={`w-full text-left px-3 py-2 rounded border text-sm flex items-center justify-between ${
-                      shippingMethod === opt.id
+                      shippingMethod === opt.id && shipCalculated
                         ? "border-brand text-brand font-semibold bg-brand-light"
                         : "border-black/[.09]"
                     } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
@@ -675,15 +807,12 @@ export default function CheckoutPage() {
             <div className="flex items-center justify-between text-sm mt-3">
               <span>Frete</span>
               <span>
-                {useFreeShipping ? (
-                  <>
-                    <span className="line-through text-textSecondary mr-1">
-                      {formatBRL(cart.shipping_total)}
-                    </span>
-                    <span className="text-freeShipping font-semibold">R$ 0,00</span>
-                  </>
+                {!shipCalculated ? (
+                  <span className="text-textSecondary">Informe o CEP para calcular</span>
+                ) : ship.free ? (
+                  <span className="text-freeShipping font-semibold">Grátis</span>
                 ) : (
-                  formatBRL(cart.shipping_total)
+                  formatBRL(ship.amount)
                 )}
               </span>
             </div>
@@ -769,36 +898,9 @@ export default function CheckoutPage() {
           <h2 className="font-semibold text-sm mb-3">Resumo Financeiro</h2>
           <div className="space-y-1.5 text-sm">
             <Row label="Subtotal dos Produtos" value={formatBRL(cart.item_subtotal)} />
-            <Row label="Total do Frete" value={formatBRL(cart.shipping_total)} />
             <Row
-              label={
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    disabled={toggling}
-                    checked={useFreeShipping}
-                    onChange={(e) => handleToggle({ freeShipping: e.target.checked })}
-                  />
-                  Desconto de Frete
-                </label>
-              }
-              value={`- ${formatBRL(pricing?.free_shipping_discount ?? 0)}`}
-              negative
-            />
-            <Row
-              label={
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    disabled={toggling}
-                    checked={useCoupon}
-                    onChange={(e) => handleToggle({ coupon: e.target.checked })}
-                  />
-                  Cupom do Vendedor
-                </label>
-              }
-              value={`- ${formatBRL(pricing?.store_coupon_discount ?? 0)}`}
-              negative
+              label="Total do Frete"
+              value={!shipCalculated ? "—" : ship.free ? "Grátis" : formatBRL(ship.amount)}
             />
             <Row
               label={
@@ -815,21 +917,32 @@ export default function CheckoutPage() {
               value={`- ${formatBRL(pricing?.coins_discount ?? 0)}`}
               negative
             />
-            <Row
-              label="Desconto Pix Exclusivo"
-              value={`- ${formatBRL(pricing?.pix_discount ?? 0)}`}
-              negative
-              highlight={method === "pix"}
-            />
+            {pix.show && (
+              <Row
+                label="Desconto Pix (10%)"
+                value={`- ${formatBRL(pix.amount)}`}
+                negative
+                highlight
+              />
+            )}
           </div>
+          {pricingError && (
+            <p role="alert" className="text-red-600 text-xs mt-2">
+              {pricingError}
+            </p>
+          )}
           <div className="border-t border-black/[.09] mt-3 pt-3 flex items-center justify-between">
             <span className="font-semibold">Pagamento Total</span>
             <span className="text-brand font-extrabold text-xl">{formatBRL(displayTotal)}</span>
           </div>
-          {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+          {error && (
+            <p role="alert" className="text-red-600 text-xs mt-2">
+              {error}
+            </p>
+          )}
           <button
             onClick={handlePlaceOrder}
-            disabled={placing}
+            disabled={placing || !pricing || toggling || changingShipping}
             className="w-full bg-brand text-white font-semibold py-3 rounded mt-4 disabled:opacity-50"
           >
             {placing ? "Processando..." : "Fazer Pedido →"}
@@ -859,6 +972,31 @@ function Row({
     >
       <span>{label}</span>
       <span>{value}</span>
+    </div>
+  )
+}
+
+function inputClass(error?: string) {
+  return `w-full border rounded px-2 py-1.5 ${error ? "border-red-500" : "border-black/[.09]"}`
+}
+
+function Field({
+  error,
+  className,
+  children,
+}: {
+  error?: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={className}>
+      {children}
+      {error && (
+        <p role="alert" className="text-red-600 text-[11px] mt-0.5">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

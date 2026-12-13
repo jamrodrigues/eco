@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { brandConfig } from "@/config/brand.config"
 import SliderCaptcha from "@/components/SliderCaptcha"
 import { loginCustomer, registerCustomer } from "@/lib/auth"
+import { friendlyError } from "@/lib/errors"
 
 export default function LoginPage() {
   return (
@@ -47,7 +48,7 @@ function LoginForm() {
       await loginCustomer(identifier, password)
       router.push(next)
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Não foi possível entrar. Tente novamente.")
+      setStatus(friendlyError(err, "Não foi possível entrar. Tente novamente."))
     } finally {
       setSubmitting(false)
     }
@@ -77,7 +78,7 @@ function LoginForm() {
       })
       router.push(next)
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Não foi possível criar sua conta. Tente novamente.")
+      setStatus(friendlyError(err, "Não foi possível criar sua conta. Tente novamente."))
     } finally {
       setSubmitting(false)
     }
@@ -168,7 +169,7 @@ function LoginForm() {
                 />
                 <span>
                   Li e aceito a{" "}
-                  <Link href="/institucional/politicas" target="_blank" className="text-brand underline">
+                  <Link href="/institucional/privacidade" target="_blank" className="text-brand underline">
                     Política de Privacidade
                   </Link>
                   . *

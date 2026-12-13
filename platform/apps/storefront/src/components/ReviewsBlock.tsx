@@ -10,6 +10,7 @@ import {
   type StoreReview,
 } from "@/lib/medusa"
 import { getSessionToken, isLoggedIn } from "@/lib/auth"
+import { friendlyError } from "@/lib/errors"
 import { formatRatingLabel } from "@/lib/social-proof"
 
 const RATING_FILTERS: { label: string; value?: number }[] = [
@@ -99,9 +100,9 @@ export default function ReviewsBlock({ productId }: { productId: string }) {
     } catch (err) {
       const status = (err as { status?: number }).status
       setFormError(
-        status === 409 && err instanceof Error
-          ? err.message
-          : "Não foi possível enviar sua avaliação. Tente novamente."
+        status === 409
+          ? "Você já avaliou este produto."
+          : friendlyError(err, "Não foi possível enviar sua avaliação. Tente novamente.")
       )
     } finally {
       setSubmitting(false)

@@ -27,7 +27,7 @@ export default function HeroBanner({ slides = [] }: { slides?: Banner[] }) {
       >
         <div className="absolute inset-0 bg-black/25" />
         <div className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg px-6 text-center">
-          Ofertas do dia com frete grátis
+          Ofertas do dia em peças para moto
         </div>
       </div>
 
@@ -41,7 +41,7 @@ export default function HeroBanner({ slides = [] }: { slides?: Banner[] }) {
         >
           <div className="absolute inset-0 bg-black/25" />
           <span className="relative text-white font-bold text-2xl">
-            Ofertas do dia com frete grátis
+            Ofertas do dia em peças para moto
           </span>
         </div>
         <div className="flex flex-col gap-2.5">
@@ -56,10 +56,10 @@ function SideTiles() {
   return (
     <>
       <div className="w-[398px] h-[115px] rounded bg-freeShipping/90 flex items-center justify-center text-white font-semibold">
-        Frete Grátis acima de R$ 50
+        Retire grátis na loja
       </div>
       <div className="w-[398px] h-[115px] rounded bg-[#222222] flex items-center justify-center text-white font-semibold">
-        Cupons exclusivos todo dia
+        Pix com 10% de desconto
       </div>
     </>
   )

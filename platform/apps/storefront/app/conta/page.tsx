@@ -2,13 +2,14 @@
 
 import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import Header from "@/components/Header"
 import BottomNav from "@/components/BottomNav"
 import MaterialIcon from "@/components/MaterialIcon"
 import {
   getCurrentCustomer,
   getSessionToken,
+  logoutCustomer,
   updateMyProfile,
   changeMyPassword,
   type CurrentCustomer,
@@ -23,6 +24,7 @@ import {
   type AddressInput,
 } from "@/lib/addresses"
 import { getMyCoins, type MyCoins, type CoinTransaction } from "@/lib/coins"
+import { friendlyError } from "@/lib/errors"
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
   not_paid: "Aguardando pagamento",
@@ -109,6 +111,7 @@ export default function ContaPage() {
 }
 
 function ContaContent() {
+  const router = useRouter()
   const initialTab = useSearchParams().get("tab")
   const [loading, setLoading] = useState(true)
   const [customer, setCustomer] = useState<CurrentCustomer | null>(null)
@@ -174,7 +177,7 @@ function ContaContent() {
         setAddresses(myAddresses)
         setCoins(myCoins)
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Não foi possível carregar sua conta.")
+        setError(friendlyError(e, "Não foi possível carregar sua conta."))
       } finally {
         setLoading(false)
       }
@@ -203,7 +206,7 @@ function ContaContent() {
       setEditingAddressId(null)
       await refreshAddresses()
     } catch (e) {
-      setAddressError(e instanceof Error ? e.message : "Não foi possível salvar o endereço.")
+      setAddressError(friendlyError(e, "Não foi possível salvar o endereço."))
     } finally {
       setAddressSaving(false)
     }
@@ -239,7 +242,7 @@ function ContaContent() {
       setCustomer(updated)
       setProfileMessage("Perfil atualizado.")
     } catch (e) {
-      setProfileMessage(e instanceof Error ? e.message : "Não foi possível salvar o perfil.")
+      setProfileMessage(friendlyError(e, "Não foi possível salvar o perfil."))
     } finally {
       setProfileSaving(false)
     }
@@ -267,7 +270,7 @@ function ContaContent() {
       setPasswordForm({ old_password: "", password: "", confirm: "" })
       setPasswordMessage("Senha alterada com sucesso.")
     } catch (e) {
-      setPasswordError(e instanceof Error ? e.message : "Não foi possível trocar a senha.")
+      setPasswordError(friendlyError(e, "Não foi possível trocar a senha."))
     } finally {
       setPasswordSaving(false)
     }
@@ -378,9 +381,24 @@ function ContaContent() {
 
           {/* Tabs (mobile) */}
           <div className="md:hidden w-full">
-            <h1 className="text-xl font-bold text-textPrimary mb-1">Olá, {displayName}</h1>
-            <p className="text-textSecondary text-sm mb-4">{customer.email}</p>
-            <div className="flex gap-2 mb-5 overflow-x-auto border-b border-black/[.09]">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold text-textPrimary mb-1 truncate">Olá, {displayName}</h1>
+                <p className="text-textSecondary text-sm truncate">{customer.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  logoutCustomer()
+                  router.push("/")
+                }}
+                className="shrink-0 min-h-[44px] px-3 text-sm font-semibold text-badgeOfficial border border-black/[.09] rounded"
+              >
+                Sair
+              </button>
+            </div>
+            {/* flex-wrap: as 5 abas quebram em 2 linhas em vez de cortar ou rolar */}
+            <div className="flex flex-wrap gap-x-2 mb-5 border-b border-black/[.09]">
               {NAV.map((n) => (
                 <button
                   key={n.key}

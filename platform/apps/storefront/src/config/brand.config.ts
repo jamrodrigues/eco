@@ -36,6 +36,14 @@ export interface BrandConfig {
   cnpj?: string
   address?: string
   supportEmail?: string
+  /** Local de retirada na loja (frete grátis), campos estruturados do endereço. */
+  pickupAddress?: {
+    address_1: string
+    neighborhood: string
+    city: string
+    province: string
+    postal_code: string
+  }
   developedByLabel?: string
   developedByUrl?: string
 }
@@ -75,6 +83,13 @@ export const brandConfig: BrandConfig = {
   cnpj: "69.233.612/0001-20",
   address: "Avenida em Projeto, 08, Recanto da Poesia, Satuba - AL, CEP 57120-000",
   supportEmail: "contato@vruumoto.com.br",
+  pickupAddress: {
+    address_1: "Avenida em Projeto, 08",
+    neighborhood: "Recanto da Poesia",
+    city: "Satuba",
+    province: "AL",
+    postal_code: "57120000",
+  },
   developedByLabel: "Desenvolvido por astrealabs.com.br",
   developedByUrl: "https://astrealabs.com.br",
 }

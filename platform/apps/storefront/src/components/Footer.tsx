@@ -7,20 +7,16 @@ import InstallAppButton from "./InstallAppButton"
 const ATENDIMENTO = [
   { label: "Central de Ajuda", slug: "central-de-ajuda" },
   { label: "Como Comprar", slug: "como-comprar" },
-  { label: "Como Vender", slug: "como-vender" },
-  { label: "Devoluções e Reembolsos", slug: "devolucoes-reembolsos" },
+  { label: "Trocas e Devoluções", slug: "devolucoes-reembolsos" },
   { label: "Entrega", slug: "entrega" },
   { label: "Pagamento", slug: "pagamento" },
   { label: "Fale Conosco", slug: "fale-conosco" },
 ]
 const SOBRE = [
   { label: "Sobre Nós", slug: "sobre-nos" },
-  { label: "Políticas", slug: "politicas" },
-  { label: "Carreiras", slug: "carreiras" },
-  { label: "Blog", slug: "blog" },
-  { label: "Vendedores Oficiais", slug: "vendedores-oficiais" },
-  { label: "Marketing e Afiliados", slug: "marketing-e-afiliados" },
-  { label: "Imprensa", slug: "imprensa" },
+  { label: "Política de Privacidade", slug: "privacidade" },
+  { label: "Termos de Uso", slug: "termos" },
+  { label: "Política de Cookies", slug: "cookies" },
 ]
 const PAGAMENTOS = ["Pix", "Visa", "Mastercard", "Elo", "Boleto", "Carteira Digital"]
 const SELOS = ["Site Seguro SSL", "Dados Criptografados", "Compra Garantida"]

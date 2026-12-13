@@ -8,6 +8,9 @@ import VariantSwap from "@/components/VariantSwap"
 import MaterialIcon from "@/components/MaterialIcon"
 import { formatBRL } from "@/lib/medusa"
 import { brandConfig } from "@/config/brand.config"
+import { getSessionToken } from "@/lib/auth"
+import { getMyCoins } from "@/lib/coins"
+import { friendlyError } from "@/lib/errors"
 import {
   type Cart,
   type BrPricing,
@@ -15,12 +18,8 @@ import {
   updateLineItemQuantity,
   removeLineItem,
   addLineItem,
-  ensureGuestCustomer,
   applyBrDiscounts,
-  addPromoCode,
-  removePromoCode,
-  STORE_COUPON_CODE,
-  STORE_COUPON_MIN_SPEND,
+  linkCustomerToCart,
   trueAvailableCoins,
   alreadyRedeemedCoins,
 } from "@/lib/cart"
@@ -32,24 +31,60 @@ export default function CartPage() {
   const [cart, setCart] = useState<Cart | null | undefined>(undefined)
   const [pricing, setPricing] = useState<BrPricing | null>(null)
   const [coinsBalance, setCoinsBalance] = useState<number | null>(null)
-  const [useCoupon, setUseCoupon] = useState(true)
-  const [useFreeShipping, setUseFreeShipping] = useState(true)
   const [useCoins, setUseCoins] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [pricingError, setPricingError] = useState<string | null>(null)
+  // Saldo de moedas: "loading" só até a primeira resposta; nunca fica preso.
+  const [coinsState, setCoinsState] = useState<"loading" | "ready" | "guest" | "error">("loading")
+
+  async function refreshPricingWith(coinsOn: boolean, balanceOverride?: number | null) {
+    const fresh = await getCartIfExists()
+    if (!fresh) return
+    setCart(fresh)
+
+    const balance = balanceOverride ?? coinsBalance
+    try {
+      const br = await applyBrDiscounts(fresh.id, {
+        coins_to_redeem: coinsOn ? Math.min(450, trueAvailableCoins(fresh, balance)) : 0,
+        is_pix_selected: false,
+      })
+      setPricing(br)
+      setPricingError(null)
+    } catch (err) {
+      setPricing(null)
+      setPricingError(friendlyError(err, "Não foi possível calcular os descontos agora."))
+    }
+  }
+
+  // O saldo vem do cliente logado (mesmo livro-razão do checkout). Antes só
+  // era buscado ao marcar "Moedas", então ficava em "..." para sempre.
+  async function loadCoinsBalance(): Promise<number | null> {
+    const token = getSessionToken()
+    if (!token) {
+      setCoinsState("guest")
+      return null
+    }
+    try {
+      const { coins_balance } = await getMyCoins(token)
+      setCoinsBalance(coins_balance)
+      setCoinsState("ready")
+      return coins_balance
+    } catch {
+      setCoinsState("error")
+      return null
+    }
+  }
 
   async function loadCart() {
     const c = await getCartIfExists()
     setCart(c)
     if (c && c.items.length > 0) {
-      const alreadyUsingCoins = alreadyRedeemedCoins(c) > 0
-      let balance: number | null = null
-      if (alreadyUsingCoins) {
-        const res = await ensureGuestCustomer(c.id)
-        balance = res.coins_balance
-        setCoinsBalance(balance)
-      }
+      const balance = await loadCoinsBalance()
+      const alreadyUsingCoins = alreadyRedeemedCoins(c) > 0 && balance !== null
       setUseCoins(alreadyUsingCoins)
-      await refreshPricingWith(alreadyUsingCoins, useCoupon, useFreeShipping, balance)
+      await refreshPricingWith(alreadyUsingCoins, balance)
+    } else {
+      setCoinsState("ready")
     }
   }
 
@@ -64,46 +99,16 @@ export default function CartPage() {
     setLoading(true)
     try {
       let balance = coinsBalance
-      if (balance === null) {
-        const res = await ensureGuestCustomer(cart.id)
-        balance = res.coins_balance
-        setCoinsBalance(balance)
-      }
+      if (balance === null) balance = await loadCoinsBalance()
+      if (balance === null) return
+      // O backend só aplica moedas em carrinho com cliente vinculado.
+      const token = getSessionToken()
+      if (next && token) await linkCustomerToCart(cart.id, token)
       setUseCoins(next)
-      await refreshPricingWith(next, useCoupon, useFreeShipping, balance)
+      await refreshPricingWith(next, balance)
     } finally {
       setLoading(false)
     }
-  }
-
-  async function refreshPricingWith(
-    coinsOn: boolean,
-    couponOn: boolean,
-    freeShipOn: boolean,
-    balanceOverride?: number | null
-  ) {
-    let fresh = await getCartIfExists()
-    if (!fresh) return
-
-    // Cupom agora é uma Promotion nativa — aplica/remove via
-    // POST|DELETE /store/carts/:id/promotions, não mais um campo
-    // numérico que o backend confiava cegamente.
-    const eligibleCoupon = couponOn && fresh.item_subtotal >= STORE_COUPON_MIN_SPEND
-    const couponCurrentlyApplied = fresh.item_total < fresh.item_subtotal
-    if (eligibleCoupon && !couponCurrentlyApplied) {
-      fresh = await addPromoCode(fresh.id, STORE_COUPON_CODE)
-    } else if (!eligibleCoupon && couponCurrentlyApplied) {
-      fresh = await removePromoCode(fresh.id, STORE_COUPON_CODE)
-    }
-    setCart(fresh)
-
-    const balance = balanceOverride ?? coinsBalance
-    const br = await applyBrDiscounts(fresh.id, {
-      free_shipping: freeShipOn,
-      coins_to_redeem: coinsOn ? Math.min(450, trueAvailableCoins(fresh, balance)) : 0,
-      is_pix_selected: false,
-    })
-    setPricing(br)
   }
 
   async function handleQuantityChange(lineItemId: string, quantity: number) {
@@ -111,7 +116,7 @@ export default function CartPage() {
     setLoading(true)
     try {
       await updateLineItemQuantity(cart.id, lineItemId, quantity)
-      await refreshPricingWith(useCoins, useCoupon, useFreeShipping)
+      await refreshPricingWith(useCoins)
     } finally {
       setLoading(false)
     }
@@ -122,7 +127,7 @@ export default function CartPage() {
     setLoading(true)
     try {
       await removeLineItem(cart.id, lineItemId)
-      await refreshPricingWith(useCoins, useCoupon, useFreeShipping)
+      await refreshPricingWith(useCoins)
     } finally {
       setLoading(false)
     }
@@ -134,7 +139,7 @@ export default function CartPage() {
     try {
       await removeLineItem(cart.id, lineItemId)
       await addLineItem(cart.id, variantId, quantity)
-      await refreshPricingWith(useCoins, useCoupon, useFreeShipping)
+      await refreshPricingWith(useCoins)
     } finally {
       setLoading(false)
     }
@@ -164,10 +169,7 @@ export default function CartPage() {
   }
 
   const displayTotal = pricing?.total ?? cart.total
-  const savings =
-    (pricing?.store_coupon_discount ?? 0) +
-    (pricing?.free_shipping_discount ?? 0) +
-    (pricing?.coins_discount ?? 0)
+  const savings = pricing?.coins_discount ?? 0
 
   return (
     <>
@@ -187,11 +189,6 @@ export default function CartPage() {
             <span className="text-textSecondary flex items-center gap-1">
               | <MaterialIcon name="chat_bubble" className="text-xs" /> Conversar
             </span>
-            {pricing && pricing.store_coupon_discount > 0 && (
-              <span className="ml-auto text-brand text-xs">
-                Cupom da Loja Aplicado: {formatBRL(pricing.store_coupon_discount)} OFF
-              </span>
-            )}
           </div>
 
           {cart.items.map((item) => (
@@ -250,49 +247,35 @@ export default function CartPage() {
         </div>
 
         <div className="bg-surface border border-black/[.09] rounded mt-3 p-4 space-y-3">
+          <p className="text-sm text-textSecondary flex items-center gap-1">
+            <MaterialIcon name="local_shipping" className="text-base" />
+            Frete calculado no checkout. Retirando na loja ({brandConfig.shipsFromLabel}), é grátis.
+          </p>
           <label className="flex items-center justify-between text-sm cursor-pointer">
             <span>
-              Cupom de Frete Grátis{" "}
-              {useFreeShipping && (
-                <span className="text-freeShipping inline-flex items-center gap-1">
-                  Ativo <MaterialIcon name="check" className="text-xs" />
-                </span>
+              Moedas —{" "}
+              {coinsState === "loading" && "carregando saldo…"}
+              {coinsState === "ready" && `Saldo: ${coinsBalance ?? 0} moedas`}
+              {coinsState === "error" && "saldo indisponível no momento"}
+              {coinsState === "guest" && (
+                <Link href="/login?next=/cart" className="text-brand underline">
+                  entre para ver e usar seu saldo
+                </Link>
               )}
-            </span>
-            <input
-              type="checkbox"
-              checked={useFreeShipping}
-              disabled={loading}
-              onChange={(e) => {
-                setUseFreeShipping(e.target.checked)
-                refreshPricingWith(useCoins, useCoupon, e.target.checked)
-              }}
-            />
-          </label>
-          <label className="flex items-center justify-between text-sm cursor-pointer">
-            <span>Cupom da Loja (acima de R$ 50)</span>
-            <input
-              type="checkbox"
-              checked={useCoupon}
-              disabled={loading}
-              onChange={(e) => {
-                setUseCoupon(e.target.checked)
-                refreshPricingWith(useCoins, e.target.checked, useFreeShipping)
-              }}
-            />
-          </label>
-          <label className="flex items-center justify-between text-sm cursor-pointer">
-            <span>
-              Moedas — Saldo: {coinsBalance ?? "..."} moedas
               {useCoins && ` = ${formatBRL(pricing?.coins_discount ?? 0)}`}
             </span>
             <input
               type="checkbox"
               checked={useCoins}
-              disabled={loading}
+              disabled={loading || coinsState !== "ready"}
               onChange={(e) => handleToggleCoins(e.target.checked)}
             />
           </label>
+          {pricingError && (
+            <p role="alert" className="text-xs text-red-600">
+              {pricingError}
+            </p>
+          )}
         </div>
       </div>
 
@@ -303,7 +286,7 @@ export default function CartPage() {
           <div className="ml-auto text-right">
             {savings > 0 && (
               <p className="text-freeShipping text-xs">
-                Economia total de {formatBRL(savings)} com cupons e moedas
+                Economia total de {formatBRL(savings)} com moedas
               </p>
             )}
             <p className="text-brand font-extrabold text-xl">{formatBRL(displayTotal)}</p>

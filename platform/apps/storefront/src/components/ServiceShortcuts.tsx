@@ -4,8 +4,8 @@ import MaterialIcon from "./MaterialIcon"
 
 const defaultItems = [
   { icon: "monetization_on", label: brandConfig.coinsLabel, href: "/conta?tab=moedas" },
-  { icon: "confirmation_number", label: "Cupons", href: "/institucional/pagamento" },
-  { icon: "local_shipping", label: "Frete Grátis", href: "/institucional/entrega" },
+  { icon: "confirmation_number", label: "Pix 10% OFF", href: "/institucional/pagamento" },
+  { icon: "local_shipping", label: "Retire Grátis na Loja", href: "/institucional/entrega" },
   { icon: "bolt", label: "Ofertas Relâmpago", href: "/#ofertas" },
   { icon: "verified", label: "Lojas Oficiais", href: "/busca" },
 ]

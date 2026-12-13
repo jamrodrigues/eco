@@ -52,7 +52,7 @@ export default function ProductCard({ product }: { product: MedusaProduct }) {
         </p>
         <div className="mt-1">
           <span className="inline-block border border-dashed border-brand text-brand text-[10px] px-1 rounded">
-            Cupom R$ 5 OFF acima de R$ 50
+            Pix: 10% de desconto
           </span>
         </div>
         {ratingLabel && (
