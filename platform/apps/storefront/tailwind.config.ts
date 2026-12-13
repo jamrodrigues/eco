@@ -26,6 +26,7 @@ const config: Config = {
           ...scale("brand", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
         },
         neutral: scale("neutral", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        cta: { DEFAULT: v("cta"), hover: v("cta-hover") },
         action: { DEFAULT: v("action"), hover: v("action-hover") },
         link: v("link"),
         success: { DEFAULT: v("success"), bg: v("success-bg") },

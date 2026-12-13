@@ -227,7 +227,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
               type="button"
               disabled={!selectedVariant || stock === 0 || busy}
               onClick={() => handleAddToCart(true)}
-              className="flex-1 bg-action text-white font-semibold py-3 min-h-12 rounded disabled:opacity-40"
+              className="btn-cta flex-1 py-3 min-h-12"
             >
               Comprar Agora
             </button>
@@ -268,7 +268,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
           type="button"
           onClick={() => setSheetOpen("buy")}
           disabled={stock === 0}
-          className="flex-1 bg-action text-white font-semibold py-3 min-h-12 rounded disabled:opacity-40"
+          className="btn-cta flex-1 py-3 min-h-12"
         >
           Comprar
         </button>
@@ -295,7 +295,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
           type="button"
           disabled={!selectedVariant || stock === 0 || busy}
           onClick={() => handleAddToCart(sheetOpen === "buy")}
-          className="w-full bg-action text-white font-semibold py-3 rounded mt-5 disabled:opacity-40"
+          className="btn-cta w-full py-3 min-h-12 mt-5"
         >
           {sheetOpen === "buy" ? "Comprar Agora" : "Confirmar"}
         </button>

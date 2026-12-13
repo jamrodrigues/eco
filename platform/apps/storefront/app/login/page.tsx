@@ -7,7 +7,7 @@ import { brandConfig } from "@/config/brand.config"
 import AuthShell from "@/components/auth/AuthShell"
 import Field from "@/components/auth/Field"
 import ErrorBox from "@/components/auth/ErrorBox"
-import { primaryButton, touchLink } from "@/components/auth/styles"
+import { ctaButton, primaryButton, touchLink } from "@/components/auth/styles"
 import { loginCustomer, registerCustomer } from "@/lib/auth"
 import { getMyCoins } from "@/lib/coins"
 import { friendlyError } from "@/lib/errors"
@@ -178,7 +178,7 @@ function LoginPanel({ next }: { next: string }) {
         error={errors.password}
         inputRef={register("password")}
       />
-      <button type="submit" disabled={submitting} aria-busy={submitting} className={primaryButton}>
+      <button type="submit" disabled={submitting} aria-busy={submitting} className={ctaButton}>
         {submitting ? "Entrando..." : "Entrar"}
       </button>
       <div className="text-center">
@@ -369,7 +369,7 @@ function RegisterPanel({ onDone }: { onDone: (msg: string) => void }) {
         <span className="pt-0.5">Quero receber ofertas e novidades por e-mail (opcional).</span>
       </label>
 
-      <button type="submit" disabled={submitting} aria-busy={submitting} className={primaryButton}>
+      <button type="submit" disabled={submitting} aria-busy={submitting} className={ctaButton}>
         {submitting ? "Criando conta..." : "Criar conta"}
       </button>
     </form>

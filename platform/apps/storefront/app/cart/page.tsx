@@ -299,7 +299,7 @@ export default function CartPage() {
           <button
             onClick={() => router.push("/checkout")}
             disabled={loading}
-            className="bg-action hover:bg-action-hover text-white font-semibold px-6 py-3 min-h-12 rounded disabled:opacity-50"
+            className="btn-cta px-6 py-3 min-h-12"
           >
             Finalizar Compra
           </button>

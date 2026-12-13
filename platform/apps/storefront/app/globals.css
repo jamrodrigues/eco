@@ -38,6 +38,8 @@
   --neutral-700: 70 62 59; /* #463E3B · oklch(0.371 0.012 42) */
   --neutral-800: 44 37 34; /* #2C2522 · oklch(0.271 0.012 45) */
   --neutral-900: 29 22 20; /* #1D1614 · oklch(0.208 0.012 36) */
+  --cta: 255 90 31; /* #FF5A1F · laranja vivo da marca; so em CTA principal com texto >= 18,66px bold (3,12:1) */
+  --cta-hover: 232 73 15; /* #E8490F */
   --action: 212 58 0; /* #D43A00 · oklch(0.576 0.198 36) */
   --action-hover: 139 48 33; /* #8B3021 · oklch(0.440 0.127 32) */
   --link: 176 62 37; /* #B03E25 · oklch(0.521 0.154 34) */
@@ -149,5 +151,42 @@ body {
   .shimmer {
     animation: none;
     background: rgb(var(--neutral-200));
+  }
+}
+
+/* CTA principal (opcao A): laranja vivo da marca com sombra laranja. Texto branco
+   a 3,12:1 so passa como "texto grande" (WCAG: >= 18,66px bold), por isso a
+   classe fixa 19px/700. Nao usar em botao pequeno nem em texto sobre fundo claro. */
+.btn-cta {
+  background: rgb(var(--cta));
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px -4px rgb(255 90 31 / 0.55);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.btn-cta:hover:not(:disabled) {
+  background: rgb(var(--cta-hover));
+  box-shadow: 0 10px 22px -4px rgb(255 90 31 / 0.65);
+}
+.btn-cta:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 3px 8px -3px rgb(255 90 31 / 0.55);
+}
+/* Desativado: cinza liso, sem sombra, texto escuro (nao parece um botao laranja). */
+.btn-cta:disabled {
+  background: rgb(var(--neutral-200));
+  color: rgb(var(--neutral-600));
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-cta,
+  .btn-cta:active:not(:disabled) {
+    transition: none;
+    transform: none;
   }
 }

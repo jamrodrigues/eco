@@ -947,7 +947,7 @@ export default function CheckoutPage() {
           <button
             onClick={handlePlaceOrder}
             disabled={placing || !pricing || toggling || changingShipping}
-            className="w-full bg-action hover:bg-action-hover text-white font-semibold py-3 min-h-12 rounded mt-4 disabled:opacity-50"
+            className="btn-cta w-full py-3 min-h-12 mt-4"
           >
             {placing ? "Processando..." : "Fazer Pedido →"}
           </button>

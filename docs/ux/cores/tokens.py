@@ -30,7 +30,7 @@ TOKENS = {}
 for k, v in BRAND.items(): TOKENS[f"brand-{k}"] = v
 for k, v in NEUTRAL.items(): TOKENS[f"neutral-{k}"] = v
 TOKENS.update({
-  "action": "#D43A00", "action-hover": "#8B3021", "link": "#B03E25",
+  "cta": "#FF5A1F", "cta-hover": "#E8490F", "action": "#D43A00", "action-hover": "#8B3021", "link": "#B03E25",
   "success": "#327528", "success-bg": "#E6F8E2",
   "warning": "#845A00", "warning-bg": "#FFEFD9",
   "danger": "#A04037", "danger-bg": "#FFEDEA",
