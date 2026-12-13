@@ -14,6 +14,8 @@
  * nao resolver agora.
  */
 
+import { netRedeemedFromLedger, planCoinsChange } from "../../workflows/br-pricing"
+
 export const DEFAULT_SETTINGS_ID = "default"
 
 export type CoinSettingsShape = {
@@ -175,4 +177,52 @@ export async function undoRedeem(
     note: "Estorno automático de resgate não concluído",
     expires_at: null,
   })
+}
+
+/** Quanto ESTE carrinho já resgatou, segundo o razão (fonte de verdade). */
+export async function getNetRedeemedForCart(
+  service: any,
+  customerId: string,
+  cartId: string
+): Promise<number> {
+  const transactions = await service.listCoinTransactions({
+    customer_id: customerId,
+    reference_id: cartId,
+  })
+  return netRedeemedFromLedger(transactions, cartId)
+}
+
+/**
+ * Leva o resgate de moedas de UM carrinho até `requested` (limitado ao teto
+ * e ao saldo real), lendo o razão como fonte de verdade. Deve rodar sob
+ * lock por carrinho: ler, planejar e gravar não é atômico. Devolve quantas
+ * moedas o carrinho tem resgatadas ao final.
+ */
+export async function applyCoinsForCart(
+  service: any,
+  params: { customerId: string; cartId: string; requested: number; maxPerOrder: number }
+): Promise<number> {
+  const net = await getNetRedeemedForCart(service, params.customerId, params.cartId)
+  const plan = planCoinsChange({
+    requested: params.requested,
+    maxPerOrder: params.maxPerOrder,
+    netRedeemed: net,
+  })
+  if (plan.redeem > 0) {
+    const { redeemed } = await redeemCoins(service, {
+      customerId: params.customerId,
+      coins: plan.redeem,
+      referenceId: params.cartId,
+    })
+    return net + redeemed
+  }
+  if (plan.undo > 0) {
+    await undoRedeem(service, {
+      customerId: params.customerId,
+      coins: plan.undo,
+      referenceId: params.cartId,
+    })
+    return plan.target
+  }
+  return net
 }

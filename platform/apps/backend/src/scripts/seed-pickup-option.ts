@@ -3,6 +3,12 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createShippingOptionsWorkflow } from "@medusajs/medusa/core-flows"
 
 /**
+ * ATENÇÃO: os ids abaixo (REGION_ID, SERVICE_ZONE_ID, SHIPPING_PROFILE_ID)
+ * são do ambiente LOCAL de desenvolvimento e NÃO batem com o da demo/produção.
+ * Não rode este script na demo: lá a opção de retirada já existe
+ * ("Retirar na Loja (Matriz)", code pickup_matriz, R$ 0,00). Antes de usar
+ * em outro ambiente, troque os ids pelos desse ambiente.
+ *
  * Adiciona "Retirar na Loja (Grátis)" como modalidade de frete do
  * checkout BR, vinculada a service zone/fulfillment set ja existentes
  * da Fase 1. Nao existe um tipo nativo "pickup" nessa versao do

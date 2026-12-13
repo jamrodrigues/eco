@@ -52,7 +52,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       code: "standard_br",
       name: "Envio Padrão (Transportadora / Correios)",
       amount: 1490,
-      eligible_for_free_shipping_coupon: true,
       estimated_days: "3 a 7 dias úteis",
     },
     ...(hasLocalStock
@@ -61,7 +60,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
             code: "express_hyperlocal_br",
             name: "Entrega Expressa na Sua Cidade (Motoboy / Franqueado Local)",
             amount: 990,
-            eligible_for_free_shipping_coupon: false,
             estimated_days: "mesmo dia / dia seguinte",
           },
         ]

@@ -33,6 +33,13 @@ export default defineMiddlewares({
       middlewares: [authenticate('customer', ['bearer'])],
     },
     {
+      // Auth opcional: só Pix pode ser anônimo; moedas exigem dono logado
+      // (checado na rota/workflow com req.auth_context.actor_id).
+      method: ['POST'],
+      matcher: '/store/carts/:id/br-discounts',
+      middlewares: [authenticate('customer', ['bearer'], { allowUnauthenticated: true })],
+    },
+    {
       method: ['GET'],
       matcher: '/store/customers/me/coins',
       middlewares: [authenticate('customer', ['bearer'])],

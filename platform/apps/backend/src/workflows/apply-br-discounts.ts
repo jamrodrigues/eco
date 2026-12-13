@@ -5,24 +5,28 @@ import {
   deleteCartCreditLinesWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { STORE_COINS_MODULE } from "../modules/store-coins"
-import { redeemCoins, undoRedeem, coinsToCents, getSettings } from "../modules/store-coins/ledger"
+import {
+  coinsToCents,
+  getSettings,
+  getNetRedeemedForCart,
+  applyCoinsForCart,
+} from "../modules/store-coins/ledger"
+import {
+  computeBrPricing,
+  assertCartOpen,
+  assertCoinsAccess,
+  brCreditLines,
+  type BrPricingBreakdown,
+} from "./br-pricing"
+
+export type { BrPricingBreakdown }
 
 export type ApplyBrDiscountsInput = {
   cart_id: string
-  free_shipping?: boolean
   coins_to_redeem?: number
-  pix_discount_percent?: number
   is_pix_selected?: boolean
-}
-
-export type BrPricingBreakdown = {
-  item_total: number
-  shipping_total: number
-  store_coupon_discount: number
-  free_shipping_discount: number
-  coins_discount: number
-  pix_discount: number
-  total: number
+  /** Cliente autenticado da requisição (req.auth_context.actor_id), se houver. */
+  actor_id?: string | null
 }
 
 type BrDiscountsState = {
@@ -31,37 +35,33 @@ type BrDiscountsState = {
 }
 
 /**
- * Motor de empilhamento de descontos BR (@BackendMedusa, Fase 1-3,
- * migrado na Fase "moedas via admin"): cupom de loja + cupom de frete
- * grátis + moedas + desconto Pix (10%), todos aplicados simultaneamente
- * sobre o mesmo carrinho.
+ * Descontos BR sobre o carrinho: moedas (carteira do cliente, validadas
+ * no servidor) e desconto Pix (10% fixo no servidor). O frete NÃO é
+ * alterado aqui: só a opção de retirada na loja tem frete R$ 0,00 (preço
+ * da própria shipping option). Cupom de loja nativo (Promotion), se
+ * existir, já vem líquido em cart.item_total.
  *
- * O cupom de loja NÃO é mais calculado aqui — virou uma Promotion
- * nativa do Medusa (ver seed-store-coupon-promotion.ts), aplicada via
- * POST /store/carts/:id/promotions. O Medusa já desconta isso sozinho
- * em cart.item_total (confirmado: item.unit_price fica cru, mas
- * cart.item_total — populado mesmo via cartModuleService.retrieveCart —
- * já vem líquido do ajuste da promoção). Aqui só *lemos* esse total já
- * líquido e expomos store_coupon_discount (= item_subtotal - item_total)
- * de volta pro frontend, só para exibição da linha no resumo.
+ * Moedas + Pix viram um Cart Credit Line real (reference "br_discounts")
+ * por cima do total nativo, para cart.total bater com o resumo.
  *
- * O que continua sendo cálculo manual (porque não dá pra modelar como
- * Promotion nativa, ou não valeria a pena pelo tipo de UX): frete
- * grátis (é um toggle direto do cliente, não um código de cupom —
- * daria pra virar Promotion com target_type "shipping_methods", mas
- * decidimos deixar como está por agora, revisitar se fizer sentido),
- * moedas (depende da carteira do cliente) e desconto Pix (depende do
- * método de pagamento escolhido). Esses continuam expressos como um
- * Cart Credit Line real (reference "br_discounts") por cima do total
- * nativo já líquido do cupom — mecanismo que já resolvia o gap de
- * cart.total não bater com o resumo (Fase 3).
- *
- * Idempotente quanto a moedas: só debita/credita a *diferença* em
- * relação ao último valor de coins_to_redeem salvo no carrinho, já que
- * o endpoint é chamado de novo a cada toggle no checkout (frete grátis,
- * cupom, Pix).
+ * Nada que decide preço, moedas ou validação vem do metadata do carrinho
+ * (o cliente consegue escrever nele): o que o carrinho já resgatou vem do
+ * razão de moedas e as credit lines anteriores vêm do próprio carrinho.
+ * Idempotente quanto a moedas: só debita/credita a diferença. Todo o fluxo
+ * roda sob lock por carrinho (Modules.LOCKING), para duas chamadas
+ * simultâneas não estornarem/resgatarem duas vezes nem criarem 2 credit lines.
  */
 export async function applyBrDiscounts(
+  container: MedusaContainer,
+  input: ApplyBrDiscountsInput
+): Promise<BrPricingBreakdown> {
+  const locking = container.resolve(Modules.LOCKING)
+  return locking.execute(`br-discounts:${input.cart_id}`, () => run(container, input), {
+    timeout: 15,
+  })
+}
+
+async function run(
   container: MedusaContainer,
   input: ApplyBrDiscountsInput
 ): Promise<BrPricingBreakdown> {
@@ -73,81 +73,62 @@ export async function applyBrDiscounts(
   const cart = await cartModuleService.retrieveCart(input.cart_id, {
     relations: ["items", "shipping_methods"],
   })
+  // Dentro do lock: um pedido já finalizado não pode ter moedas estornadas.
+  assertCartOpen(cart)
 
   // cart.item_total/item_subtotal já vêm líquidos/brutos de qualquer
-  // Promotion nativa aplicada (ex: CUPOMLOJA5) — testado via medusa
-  // exec que o module service popula esses campos corretamente, não só
-  // a Store API. item.unit_price continua cru (não usar para total).
+  // Promotion nativa aplicada — testado via medusa exec que o module
+  // service popula esses campos corretamente, não só a Store API.
+  // item.unit_price continua cru (não usar para total).
   const itemTotal = Number(cart.item_total)
   const itemSubtotal = Number(cart.item_subtotal)
   const shippingTotal = Number(cart.shipping_total)
 
-  const storeCouponDiscount = Math.max(0, itemSubtotal - itemTotal)
-  const freeShippingDiscount = input.free_shipping ? shippingTotal : 0
-
-  const prevState = (cart.metadata?.br_discounts_state || null) as BrDiscountsState | null
-  const requestedCoins = Math.min(input.coins_to_redeem || 0, settings.max_redeem_per_order)
-  const previouslyRedeemed = prevState?.coins_redeemed || 0
-
-  // Nunca confia no saldo que o cliente alega ter: redeemCoins le o saldo
-  // real do razao e limita pelo teto configurado no Admin, server-side.
-  let actualRedeemed = previouslyRedeemed
-  if (cart.customer_id && requestedCoins !== previouslyRedeemed) {
-    const delta = requestedCoins - previouslyRedeemed
-    if (delta > 0) {
-      const { redeemed } = await redeemCoins(storeCoinsService, {
-        customerId: cart.customer_id,
-        coins: delta,
-        referenceId: cart.id,
-      })
-      actualRedeemed = previouslyRedeemed + redeemed
-    } else if (delta < 0) {
-      await undoRedeem(storeCoinsService, {
-        customerId: cart.customer_id,
-        coins: -delta,
-        referenceId: cart.id,
-      })
-      actualRedeemed = requestedCoins
-    }
-  }
-  const coinsDiscount = cart.customer_id ? coinsToCents(actualRedeemed, settings) : 0
-
-  // Pix incide sobre o preço cheio do produto (item_subtotal), não sobre
-  // o já descontado pelo cupom — mantém o criterio de aceite original da
-  // Fase 1 (10% de R$53,94 = R$5,39, não 10% de R$48,94).
-  const pixDiscount = input.is_pix_selected
-    ? Math.round((itemSubtotal * (input.pix_discount_percent ?? 10)) / 100)
+  const requested = input.coins_to_redeem ?? 0
+  const netRedeemed = cart.customer_id
+    ? await getNetRedeemedForCart(storeCoinsService, cart.customer_id, cart.id)
     : 0
+  // Resgatar ou estornar moedas exige o dono logado; só Pix pode ser anônimo.
+  assertCoinsAccess({
+    coinsTouched: requested > 0 || netRedeemed > 0,
+    actorId: input.actor_id,
+    cartCustomerId: cart.customer_id,
+  })
 
-  // itemTotal já está líquido do cupom nativo — não subtrai de novo aqui,
-  // senão desconta em dobro.
-  const total =
-    itemTotal +
-    shippingTotal -
-    freeShippingDiscount -
-    coinsDiscount -
-    pixDiscount
-
-  const breakdown: BrPricingBreakdown = {
-    item_total: itemTotal,
-    shipping_total: shippingTotal,
-    store_coupon_discount: storeCouponDiscount,
-    free_shipping_discount: freeShippingDiscount,
-    coins_discount: coinsDiscount,
-    pix_discount: pixDiscount,
-    total,
-  }
-
-  // Substitui a credit line anterior pela nova (recalculada a cada chamada).
-  if (prevState?.credit_line_ids?.length) {
-    await deleteCartCreditLinesWorkflow(container).run({
-      input: { id: prevState.credit_line_ids },
+  let actualRedeemed = 0
+  if (cart.customer_id) {
+    actualRedeemed = await applyCoinsForCart(storeCoinsService, {
+      customerId: cart.customer_id,
+      cartId: cart.id,
+      requested,
+      maxPerOrder: settings.max_redeem_per_order,
     })
   }
+  const coinsDiscount = cart.customer_id ? Math.max(0, coinsToCents(actualRedeemed, settings)) : 0
 
-  // storeCouponDiscount NÃO entra aqui: já está embutido em cart.item_total
-  // via Promotion nativa, a credit line cobre só o que o Medusa não sabe.
-  const totalDiscount = freeShippingDiscount + coinsDiscount + pixDiscount
+  const breakdown = computeBrPricing({
+    itemTotal,
+    itemSubtotal,
+    shippingTotal,
+    coinsDiscount,
+    pixSelected: input.is_pix_selected === true,
+  })
+
+  // Remove as credit lines "br_discounts" que o PRÓPRIO carrinho tem hoje
+  // (lidas do banco, nunca ids vindos do metadata).
+  const { data: carts } = await query.graph({
+    entity: "cart",
+    fields: ["id", "credit_lines.id", "credit_lines.reference"],
+    filters: { id: input.cart_id },
+  })
+  const previousIds = brCreditLines((carts[0] as any)?.credit_lines).map((l) => l.id)
+  if (previousIds.length) {
+    await deleteCartCreditLinesWorkflow(container).run({ input: { id: previousIds } })
+  }
+
+  // Promoção nativa já está embutida em cart.item_total; a credit line
+  // cobre só o que o Medusa não sabe (moedas e Pix).
+  const totalDiscount = breakdown.coins_discount + breakdown.pix_discount
 
   let newCreditLineIds: string[] = []
   if (totalDiscount > 0) {
@@ -162,6 +143,7 @@ export async function applyBrDiscounts(
           amount: totalDiscount,
           reference: "br_discounts",
           reference_id: input.cart_id,
+          // Gravado só pelo servidor: o guard do Pix lê o pix_discount daqui.
           metadata: { breakdown },
         },
       ] as any,
@@ -169,11 +151,11 @@ export async function applyBrDiscounts(
     newCreditLineIds = (creditLines || []).map((cl: any) => cl.id)
   }
 
+  // Só dica de UI para o storefront (o backend nunca lê isto).
   const nextState: BrDiscountsState = {
     coins_redeemed: actualRedeemed,
     credit_line_ids: newCreditLineIds,
   }
-
   await cartModuleService.updateCarts(input.cart_id, {
     metadata: { ...cart.metadata, br_pricing: breakdown, br_discounts_state: nextState },
   })
