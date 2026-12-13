@@ -58,7 +58,7 @@ export default function Field({
         className={`block text-sm font-semibold text-ink mb-1 ${inline ? "md:text-right md:pt-3 md:mb-0" : ""}`}
       >
         {label}
-        {optional && <span className="font-normal text-textSecondary"> (opcional)</span>}
+        {optional && <span className="font-normal text-muted"> (opcional)</span>}
       </label>
       <div>
       <div className="relative">
@@ -80,7 +80,7 @@ export default function Field({
           spellCheck={type === "email" ? false : undefined}
           className={`w-full min-h-11 border rounded px-3 py-2 text-base text-ink placeholder:text-placeholder outline-none focus:outline focus:outline-[3px] focus:outline-link focus:outline-offset-0 ${
             error ? "border-danger" : "border-fieldBorder"
-          } ${isPassword ? "pr-12" : ""} ${disabled ? "bg-black/[.04] text-textSecondary" : "bg-white"}`}
+          } ${isPassword ? "pr-12" : ""} ${disabled ? "bg-black/[.04] text-muted" : "bg-white"}`}
         />
         {isPassword && (
           <button
@@ -100,7 +100,7 @@ export default function Field({
         </p>
       )}
       {hint && (
-        <div id={`${id}-dica`} className="text-sm text-textSecondary mt-1">
+        <div id={`${id}-dica`} className="text-sm text-muted mt-1">
           {hint}
         </div>
       )}

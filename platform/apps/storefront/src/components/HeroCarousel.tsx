@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Banner } from "@/lib/medusa"
+import SmartImage from "./SmartImage"
 
 const AUTOPLAY_MS = 5000
 
@@ -86,7 +87,7 @@ export default function HeroCarousel({ slides }: { slides: Banner[] }) {
 
   return (
     <div
-      className="relative shrink-0 w-full aspect-[375/180] md:w-[796px] md:h-[235px] md:aspect-auto md:rounded overflow-hidden bg-gradient-to-br from-brand to-[#FF6633]"
+      className="relative shrink-0 w-full aspect-[375/180] md:w-[796px] md:h-[235px] md:aspect-auto md:rounded overflow-hidden bg-gradient-to-br from-action to-brand"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setHovering(false)}
       onTouchStart={() => setTouching(true)}
@@ -104,24 +105,33 @@ export default function HeroCarousel({ slides }: { slides: Banner[] }) {
         {slides.map((slide, i) => {
           const content = (
             <>
-              <picture>
-                {slide.image_url_mobile && (
+              {slide.image_url_mobile ? (
+                // Arte diferente por tela: next/image nao faz direcao de arte, entao <picture> comum.
+                <picture>
                   <source media="(max-width: 767px)" srcSet={slide.image_url_mobile} />
-                )}
-                {/* <img> comum de proposito: next.config nao tem remotePatterns e as URLs vem do admin. */}
-                <img
+                  <img
+                    src={slide.image_url}
+                    alt={slide.alt}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    {...(i === 0
+                      ? { fetchPriority: "high" as const }
+                      : { loading: "lazy" as const })}
+                  />
+                </picture>
+              ) : (
+                <SmartImage
                   src={slide.image_url}
                   alt={slide.alt}
-                  className="absolute inset-0 h-full w-full object-cover"
-                  {...(i === 0
-                    ? { fetchPriority: "high" as const }
-                    : { loading: "lazy" as const })}
+                  fill
+                  priority={i === 0}
+                  sizes="(max-width: 767px) 100vw, 796px"
+                  className="object-cover"
                 />
-              </picture>
+              )}
               {slide.title && (
                 <>
-                  <div className="absolute inset-0 bg-black/25" />
-                  <div className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg md:text-2xl px-6 text-center">
+                  <div className="absolute inset-0 bg-black/40" />
+                  <div className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg md:text-2xl px-6 text-center [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">
                     {slide.title}
                   </div>
                 </>
@@ -150,11 +160,11 @@ export default function HeroCarousel({ slides }: { slides: Banner[] }) {
               aria-label={`Ir para o banner ${i + 1}`}
               aria-current={i === index ? "true" : undefined}
               onClick={() => goTo(i)}
-              className="p-1.5"
+              className="p-2.5"
             >
               <span
                 className={`block w-1.5 h-1.5 rounded-full ${
-                  i === index ? "bg-white" : "bg-white/50"
+                  i === index ? "bg-white ring-1 ring-black/30" : "bg-white/60 ring-1 ring-black/30"
                 }`}
               />
             </button>

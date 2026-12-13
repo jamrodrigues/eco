@@ -64,7 +64,7 @@ export default function PasswordSection({
   return (
     <div>
       <h2 className="font-bold text-lg text-ink">Trocar senha</h2>
-      <p className="text-sm text-textSecondary mb-5">
+      <p className="text-sm text-muted mb-5">
         Para sua segurança, confirme a senha atual antes de definir uma nova.
       </p>
       <form onSubmit={handleSubmit} noValidate className="space-y-4 max-w-md">

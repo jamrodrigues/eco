@@ -16,7 +16,7 @@ export default function SkuSelector({
     <div className="space-y-3">
       {product.options.map((option) => (
         <div key={option.id}>
-          <p className="text-xs text-textSecondary mb-1.5">{option.title}</p>
+          <p className="text-xs text-muted mb-1.5">{option.title}</p>
           <div className="flex flex-wrap gap-2">
             {option.values.map(({ value }) => {
               const isSelected = selection[option.title] === value
@@ -34,7 +34,7 @@ export default function SkuSelector({
                     type="button"
                     disabled
                     data-testid={`option-${option.title}-${value}`}
-                    className="px-3 py-1.5 text-sm rounded border border-dashed border-gray-300 bg-canvas text-gray-300 cursor-not-allowed"
+                    className="px-4 py-2 min-h-11 text-sm rounded border border-dashed border-neutral-300 bg-neutral-100 text-neutral-600 cursor-not-allowed"
                   >
                     {value}
                   </button>
@@ -47,10 +47,10 @@ export default function SkuSelector({
                   type="button"
                   onClick={() => onSelect(option.title, value)}
                   data-testid={`option-${option.title}-${value}`}
-                  className={`relative px-3 py-1.5 text-sm rounded border transition-colors ${
+                  className={`relative px-4 py-2 min-h-11 text-sm rounded border transition-colors ${
                     isSelected
-                      ? "border-brand text-brand font-semibold"
-                      : "border-black/[.09] text-textPrimary hover:border-brand"
+                      ? "border-action text-link font-semibold"
+                      : "border-fieldBorder text-ink hover:border-action"
                   }`}
                 >
                   {value}
@@ -60,7 +60,7 @@ export default function SkuSelector({
                       style={{
                         borderStyle: "solid",
                         borderWidth: "0 0 14px 14px",
-                        borderColor: "transparent transparent #EE4D2D transparent",
+                        borderColor: "transparent transparent rgb(var(--action)) transparent",
                       }}
                     >
                       <span className="absolute -bottom-[13px] -right-0 text-white">

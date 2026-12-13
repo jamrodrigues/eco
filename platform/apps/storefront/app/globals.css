@@ -2,21 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Sistema visual Vruumoto (tema claro). Fonte unica das cores: este :root.
+ * Valores em canais RGB ("R G B") para o Tailwind aplicar alpha
+ * (rgb(var(--x) / <alpha-value>)). Comentario: hex + OKLCH (matiz da marca 38).
+ * Gerado por docs/ux/cores/tokens.py (python3 tokens.py css). Papeis:
+ *  - brand-*: marca viva (#FF5A1F). So superficie, icone, gradiente e logo;
+ *    NUNCA fundo de texto branco pequeno (3,12:1).
+ *  - action: fundo de botao com texto branco (4,77:1); hover action-hover.
+ *  - link: link e foco (5,90:1 sobre branco).
+ *  - success/warning/danger/info: texto sobre o respectivo *-bg.
+ *  - petrol: azul-petroleo para links secundarios; amber: estrela/oferta.
+ *  - neutral-*, ink, muted, placeholder, field-border, canvas, surface.
+ */
 :root {
   color-scheme: light only;
+  --brand-50: 255 244 241; /* #FFF4F1 · oklch(0.975 0.013 36) */
+  --brand-100: 255 231 223; /* #FFE7DF · oklch(0.945 0.029 39) */
+  --brand-200: 255 206 191; /* #FFCEBF · oklch(0.890 0.059 38) */
+  --brand-300: 255 173 147; /* #FFAD93 · oklch(0.821 0.104 38) */
+  --brand-400: 255 135 99; /* #FF8763 · oklch(0.750 0.155 37) */
+  --brand-500: 255 90 31; /* #FF5A1F · oklch(0.682 0.211 38) */
+  --brand-600: 214 75 38; /* #D64B26 · oklch(0.600 0.182 35) */
+  --brand-700: 176 62 37; /* #B03E25 · oklch(0.521 0.154 34) */
+  --brand-800: 139 48 33; /* #8B3021 · oklch(0.440 0.127 32) */
+  --brand-900: 104 35 27; /* #68231B · oklch(0.360 0.101 29) */
+  --brand-950: 68 20 17; /* #441411 · oklch(0.269 0.075 27) */
+  --neutral-50: 255 248 246; /* #FFF8F6 · oklch(0.984 0.008 37) */
+  --neutral-100: 247 240 238; /* #F7F0EE · oklch(0.960 0.008 37) */
+  --neutral-200: 234 227 225; /* #EAE3E1 · oklch(0.921 0.008 37) */
+  --neutral-300: 214 207 205; /* #D6CFCD · oklch(0.860 0.008 37) */
+  --neutral-400: 169 163 161; /* #A9A3A1 · oklch(0.720 0.008 39) */
+  --neutral-500: 118 112 110; /* #76706E · oklch(0.550 0.008 39) */
+  --neutral-600: 92 83 81; /* #5C5351 · oklch(0.450 0.012 33) */
+  --neutral-700: 70 62 59; /* #463E3B · oklch(0.371 0.012 42) */
+  --neutral-800: 44 37 34; /* #2C2522 · oklch(0.271 0.012 45) */
+  --neutral-900: 29 22 20; /* #1D1614 · oklch(0.208 0.012 36) */
+  --action: 212 58 0; /* #D43A00 · oklch(0.576 0.198 36) */
+  --action-hover: 139 48 33; /* #8B3021 · oklch(0.440 0.127 32) */
+  --link: 176 62 37; /* #B03E25 · oklch(0.521 0.154 34) */
+  --success: 50 117 40; /* #327528 · oklch(0.501 0.130 141) */
+  --success-bg: 230 248 226; /* #E6F8E2 · oklch(0.960 0.035 140) */
+  --warning: 132 90 0; /* #845A00 · oklch(0.500 0.105 77) */
+  --warning-bg: 255 239 217; /* #FFEFD9 · oklch(0.959 0.034 76) */
+  --danger: 160 64 55; /* #A04037 · oklch(0.500 0.130 28) */
+  --danger-bg: 255 237 234; /* #FFEDEA · oklch(0.960 0.020 29) */
+  --info: 0 112 130; /* #007082 · oklch(0.501 0.088 214) */
+  --info-bg: 219 248 255; /* #DBF8FF · oklch(0.960 0.032 214) */
+  --petrol: 0 117 140; /* #00758C · oklch(0.519 0.093 218) */
+  --amber: 139 95 0; /* #8B5F00 · oklch(0.519 0.109 77) */
+  --ink: 29 22 20; /* #1D1614 · oklch(0.208 0.012 36) */
+  --muted: 92 83 81; /* #5C5351 · oklch(0.450 0.012 33) */
+  --placeholder: 118 112 110; /* #76706E · oklch(0.550 0.008 39) */
+  --field-border: 138 132 128; /* #8A8480 · oklch(0.617 0.009 56) */
+  --canvas: 255 248 246; /* #FFF8F6 · oklch(0.984 0.008 37) */
+  --surface: 255 255 255; /* #FFFFFF · oklch(1.000 0.000 90) */
 }
+
 
 html,
 body {
-  background: #f5f5f5;
-  color: #222222;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
   overflow-x: hidden;
 }
 
+/* Foco visivel global (WCAG 2.4.7/2.4.11). Sobre a faixa laranja (.on-brand) o
+   anel e branco, porque o link (#B03E25) some sobre o gradiente. */
+:focus-visible {
+  outline: 3px solid rgb(var(--link));
+  outline-offset: 2px;
+}
+/* :where mantem especificidade baixa: utilitarios focus-visible:outline-* vencem. */
+:where(.on-brand) :focus-visible {
+  outline-color: #fff;
+}
+
+/* Campos a 16px no celular: evita o zoom automatico do iOS. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Numeros alinhados em precos e totais. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 .shimmer {
-  background: linear-gradient(90deg, #eee 25%, #f5f5f5 37%, #eee 63%);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--neutral-200)) 25%,
+    rgb(var(--neutral-100)) 37%,
+    rgb(var(--neutral-200)) 63%
+  );
   background-size: 400% 100%;
-  animation: shimmer 1.4s ease infinite;
+  animation: shimmer 1.4s linear infinite;
 }
 
 @keyframes shimmer {
@@ -49,4 +133,21 @@ body {
   direction: ltr;
   vertical-align: middle;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Movimento reduzido: sem animacao/transicao decorativa; o shimmer vira cor
+   solida. O autoplay do carrossel respeita a mesma preferencia (JS). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .shimmer {
+    animation: none;
+    background: rgb(var(--neutral-200));
+  }
 }

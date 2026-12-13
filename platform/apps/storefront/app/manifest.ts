@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: brandConfig.storeTagline,
     start_url: "/",
     display: "standalone",
-    background_color: "#F5F5F5",
+    background_color: "#FFF8F6",
     theme_color: brandConfig.theme.primaryHex,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

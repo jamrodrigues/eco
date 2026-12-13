@@ -84,7 +84,7 @@ export default function ProfileSection({
   return (
     <div>
       <h2 className="font-bold text-lg text-ink">Meu perfil</h2>
-      <p className="text-sm text-textSecondary mb-5">Gerenciar e proteger sua conta</p>
+      <p className="text-sm text-muted mb-5">Gerenciar e proteger sua conta</p>
       <form onSubmit={handleSave} noValidate className="space-y-4 max-w-xl">
         {formError && <ErrorBox>{formError}</ErrorBox>}
         <Field
@@ -139,7 +139,7 @@ export default function ProfileSection({
         />
         <fieldset className="md:grid md:grid-cols-[160px_1fr] md:gap-x-4">
           <legend className="text-sm font-semibold text-ink mb-1 md:float-left md:w-[160px] md:text-right md:mb-0">
-            Sexo <span className="font-normal text-textSecondary">(opcional)</span>
+            Sexo <span className="font-normal text-muted">(opcional)</span>
           </legend>
           <div className="md:col-start-2 flex flex-wrap gap-x-5">
             {GENDERS.map((g) => (
@@ -158,7 +158,7 @@ export default function ProfileSection({
         </fieldset>
         <div className="md:grid md:grid-cols-[160px_1fr] md:gap-x-4">
           <div className="md:col-start-2">
-            <button type="submit" disabled={!dirty || saving} aria-busy={saving} className={`${primaryButton} md:w-auto md:px-8 disabled:bg-black/20 disabled:text-textSecondary`}>
+            <button type="submit" disabled={!dirty || saving} aria-busy={saving} className={`${primaryButton} md:w-auto md:px-8 disabled:bg-black/20 disabled:text-muted`}>
               {saving ? "Salvando..." : "Salvar"}
             </button>
           </div>

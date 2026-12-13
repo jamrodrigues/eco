@@ -76,7 +76,7 @@ export default function ProductGrid({ initialProducts, initialCount, query, cate
         <div className="flex justify-center mt-4">
           <button
             onClick={loadMore}
-            className="px-6 py-2 border border-brand text-brand rounded font-semibold hover:bg-brand hover:text-white transition-colors"
+            className="px-6 py-2 border border-action text-link rounded font-semibold hover:bg-action hover:text-white transition-colors"
           >
             Ver Mais
           </button>

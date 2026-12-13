@@ -112,8 +112,8 @@ export default function ReviewsBlock({ productId }: { productId: string }) {
   return (
     <div className="bg-surface border border-black/[.09] rounded p-4">
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <h3 className="font-semibold text-sm">Avaliações</h3>
-        {headerLabel && <span className="text-brand font-bold text-sm">{headerLabel}</span>}
+        <h2 className="font-semibold text-sm">Avaliações</h2>
+        {headerLabel && <span className="text-action font-bold text-sm">{headerLabel}</span>}
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
@@ -123,10 +123,10 @@ export default function ReviewsBlock({ productId }: { productId: string }) {
             type="button"
             onClick={() => setRatingFilter(f.value)}
             aria-pressed={ratingFilter === f.value}
-            className={`text-xs px-3 py-1 rounded-full border ${
+            className={`text-sm px-3 py-2 min-h-11 rounded-full border ${
               ratingFilter === f.value
-                ? "border-brand text-brand"
-                : "border-black/[.09] text-textSecondary"
+                ? "border-action text-link"
+                : "border-fieldBorder text-muted"
             }`}
           >
             {f.label}
@@ -136,15 +136,15 @@ export default function ReviewsBlock({ productId }: { productId: string }) {
 
       <div className="space-y-3">
         {loadFailed && (
-          <p className="text-sm text-textSecondary">
+          <p className="text-sm text-muted">
             Não foi possível carregar as avaliações agora.
           </p>
         )}
         {!loadFailed && !current && (
-          <p className="text-sm text-textSecondary">Carregando avaliações…</p>
+          <p className="text-sm text-muted">Carregando avaliações…</p>
         )}
         {current && current.reviews.length === 0 && (
-          <p className="text-sm text-textSecondary">
+          <p className="text-sm text-muted">
             {ratingFilter === undefined
               ? "Este produto ainda não tem avaliações."
               : "Nenhuma avaliação com essa nota."}
@@ -156,47 +156,47 @@ export default function ReviewsBlock({ productId }: { productId: string }) {
               <p className="text-sm font-semibold flex flex-wrap items-center gap-2">
                 <span>{r.author_name}</span>
                 {r.verified_purchase && (
-                  <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-freeShipping/10 text-freeShipping">
+                  <span className="text-xs font-normal px-2 py-0.5 rounded-full bg-success-bg text-success">
                     Compra verificada
                   </span>
                 )}
-                <span className="text-textSecondary font-normal text-xs">
+                <span className="text-muted font-normal text-xs">
                   · {formatDate(r.created_at)}
                 </span>
               </p>
-              <p className="text-xs text-badgeDiscount" aria-label={`${r.rating} de 5 estrelas`}>
+              <p className="text-sm text-amber" aria-label={`${r.rating} de 5 estrelas`}>
                 {"★".repeat(r.rating)}
-                <span className="text-black/[.2]">{"★".repeat(5 - r.rating)}</span>
+                <span className="text-neutral-300">{"★".repeat(5 - r.rating)}</span>
               </p>
               {r.title && <p className="text-sm font-semibold mt-1">{r.title}</p>}
-              <p className="text-sm text-textPrimary mt-1">{r.body}</p>
+              <p className="text-sm text-ink mt-1">{r.body}</p>
             </div>
           ))}
       </div>
 
       <div className="mt-6 pt-4 border-t border-black/[.09]">
-        <h4 className="font-semibold text-sm mb-3">Avaliar este produto</h4>
+        <h3 className="font-semibold text-sm mb-3">Avaliar este produto</h3>
         {!loggedIn ? (
-          <p className="text-sm text-textSecondary">
+          <p className="text-sm text-muted">
             <Link
               href={`/login?next=${encodeURIComponent(pathname)}`}
-              className="text-brand font-semibold underline"
+              className="text-link font-semibold underline"
             >
               Entre para avaliar
             </Link>
           </p>
         ) : submitted ? (
-          <p className="text-sm text-textPrimary">
+          <p className="text-sm text-ink">
             Obrigado! Sua avaliação será publicada após moderação.
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             <label className="block text-sm">
-              <span className="block mb-1 text-textSecondary">Nota</span>
+              <span className="block mb-1 text-muted">Nota</span>
               <select
                 value={formRating}
                 onChange={(e) => setFormRating(Number(e.target.value))}
-                className="border border-black/[.15] rounded px-2 py-1 bg-surface"
+                className="border border-fieldBorder rounded px-3 py-2 min-h-11 bg-surface"
               >
                 {[5, 4, 3, 2, 1].map((n) => (
                   <option key={n} value={n}>
@@ -206,30 +206,30 @@ export default function ReviewsBlock({ productId }: { productId: string }) {
               </select>
             </label>
             <label className="block text-sm">
-              <span className="block mb-1 text-textSecondary">Título (opcional)</span>
+              <span className="block mb-1 text-muted">Título (opcional)</span>
               <input
                 type="text"
                 value={formTitle}
                 onChange={(e) => setFormTitle(e.target.value)}
                 maxLength={120}
-                className="w-full border border-black/[.15] rounded px-2 py-1 bg-surface"
+                className="w-full border border-fieldBorder rounded px-3 py-2 min-h-11 bg-surface"
               />
             </label>
             <label className="block text-sm">
-              <span className="block mb-1 text-textSecondary">Comentário</span>
+              <span className="block mb-1 text-muted">Comentário</span>
               <textarea
                 value={formBody}
                 onChange={(e) => setFormBody(e.target.value)}
                 required
                 rows={4}
-                className="w-full border border-black/[.15] rounded px-2 py-1 bg-surface"
+                className="w-full border border-fieldBorder rounded px-3 py-2 min-h-11 bg-surface"
               />
             </label>
-            {formError && <p className="text-sm text-red-600">{formError}</p>}
+            {formError && <p className="text-sm text-danger">{formError}</p>}
             <button
               type="submit"
               disabled={submitting}
-              className="bg-brand text-white font-semibold text-sm px-4 py-2 rounded disabled:opacity-40"
+              className="bg-action hover:bg-action-hover text-white font-semibold text-sm px-4 py-2 min-h-11 rounded disabled:opacity-40"
             >
               {submitting ? "Enviando…" : "Enviar avaliação"}
             </button>

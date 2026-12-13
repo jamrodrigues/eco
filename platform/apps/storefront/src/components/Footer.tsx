@@ -28,11 +28,11 @@ export default function Footer() {
       <div className="h-[3px] bg-brand" />
       <div className="max-w-container mx-auto px-4 py-10 grid grid-cols-5 gap-8 text-sm">
         <div>
-          <h3 className="font-bold text-textPrimary mb-3">Atendimento ao Cliente</h3>
-          <ul className="space-y-2 text-textSecondary">
+          <h3 className="font-bold text-ink mb-3">Atendimento ao Cliente</h3>
+          <ul className="space-y-2 text-muted">
             {ATENDIMENTO.map((item) => (
               <li key={item.slug}>
-                <Link href={`/institucional/${item.slug}`} className="hover:text-brand hover:underline">
+                <Link href={`/institucional/${item.slug}`} className="hover:text-link hover:underline">
                   {item.label}
                 </Link>
               </li>
@@ -41,11 +41,11 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="font-bold text-textPrimary mb-3">Sobre a {brandConfig.storeName}</h3>
-          <ul className="space-y-2 text-textSecondary">
+          <h3 className="font-bold text-ink mb-3">Sobre a {brandConfig.storeName}</h3>
+          <ul className="space-y-2 text-muted">
             {SOBRE.map((item) => (
               <li key={item.slug}>
-                <Link href={`/institucional/${item.slug}`} className="hover:text-brand hover:underline">
+                <Link href={`/institucional/${item.slug}`} className="hover:text-link hover:underline">
                   {item.label}
                 </Link>
               </li>
@@ -54,12 +54,12 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="font-bold text-textPrimary mb-3">Formas de Pagamento</h3>
+          <h3 className="font-bold text-ink mb-3">Formas de Pagamento</h3>
           <div className="flex flex-wrap gap-2">
             {PAGAMENTOS.map((item) => (
               <span
                 key={item}
-                className="px-2 py-1 border border-black/[.09] rounded text-xs text-textSecondary"
+                className="px-2 py-1 border border-black/[.09] rounded text-xs text-muted"
               >
                 {item}
               </span>
@@ -68,32 +68,32 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="font-bold text-textPrimary mb-3">Compra Segura</h3>
-          <ul className="space-y-2 text-textSecondary">
+          <h3 className="font-bold text-ink mb-3">Compra Segura</h3>
+          <ul className="space-y-2 text-muted">
             {SELOS.map((item) => (
               <li key={item} className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-freeShipping text-[14px] leading-none">check</span> {item}
+                <span className="material-symbols-outlined text-success text-[14px] leading-none">check</span> {item}
               </li>
             ))}
           </ul>
         </div>
 
         <div>
-          <h3 className="font-bold text-textPrimary mb-3">Baixe o App</h3>
+          <h3 className="font-bold text-ink mb-3">Baixe o App</h3>
           <SiteQrCanvas url={siteUrl} size={96} />
           <InstallAppButton />
-          <p className="text-xs text-textSecondary mt-2">
+          <p className="text-xs text-muted mt-2">
             Escaneie para abrir a loja no celular ou instale como app
           </p>
         </div>
       </div>
 
       <div className="border-t border-black/[.09] py-4 space-y-1">
-        <p className="max-w-container mx-auto px-4 text-xs text-textSecondary">
+        <p className="max-w-container mx-auto px-4 text-xs text-muted">
           © {new Date().getFullYear()} {brandConfig.storeName}. {brandConfig.storeTagline}
         </p>
         {brandConfig.legalName && (
-          <p className="max-w-container mx-auto px-4 text-[11px] text-textSecondary flex flex-wrap items-center gap-x-1">
+          <p className="max-w-container mx-auto px-4 text-xs text-muted flex flex-wrap items-center gap-x-1">
             <span>
               {brandConfig.legalName}
               {brandConfig.cnpj && ` — CNPJ ${brandConfig.cnpj}`}
@@ -108,13 +108,13 @@ export default function Footer() {
           </p>
         )}
         {brandConfig.developedByLabel && (
-          <p className="max-w-container mx-auto px-4 text-[11px] text-textSecondary">
+          <p className="max-w-container mx-auto px-4 text-xs text-muted">
             {brandConfig.developedByUrl ? (
               <a
                 href={brandConfig.developedByUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-brand hover:underline"
+                className="hover:text-link hover:underline"
               >
                 {brandConfig.developedByLabel}
               </a>

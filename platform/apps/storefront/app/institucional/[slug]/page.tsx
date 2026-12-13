@@ -28,14 +28,14 @@ export default async function InstitutionalPage({
     <>
       <Header />
       <section className="w-full max-w-container mx-auto px-4 py-10 mb-20 md:mb-10 min-h-[50vh]">
-        <Link href="/" className="text-sm text-brand hover:underline">
+        <Link href="/" className="text-sm text-link hover:underline">
           ← Voltar para a Home
         </Link>
-        <h1 className="text-2xl font-bold text-textPrimary mt-4 mb-4">{page.title}</h1>
-        <div className="space-y-3 text-textSecondary max-w-2xl">
+        <h1 className="text-2xl font-bold text-ink mt-4 mb-4">{page.title}</h1>
+        <div className="space-y-3 text-muted max-w-2xl">
           {page.body.map((paragraph, i) =>
             paragraph.startsWith("## ") ? (
-              <h2 key={i} className="text-lg font-semibold text-textPrimary pt-3">
+              <h2 key={i} className="text-lg font-semibold text-ink pt-3">
                 {paragraph.slice(3)}
               </h2>
             ) : (

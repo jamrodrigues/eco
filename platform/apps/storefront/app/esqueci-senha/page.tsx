@@ -52,7 +52,7 @@ export default function EsqueciSenhaPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4 mt-3">
-          <p className="text-sm text-textSecondary">Informe o e-mail do seu cadastro.</p>
+          <p className="text-sm text-muted">Informe o e-mail do seu cadastro.</p>
           <Field
             id="esq-email"
             label="E-mail"

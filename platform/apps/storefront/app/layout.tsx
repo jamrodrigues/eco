@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-canvas text-textPrimary font-sans">
+      <body className="min-h-full flex flex-col bg-canvas text-ink font-sans">
         <main className="viewport-sim-root flex-1 flex flex-col">{children}</main>
         <ViewportSimulatorToggle />
         <CookieConsentBanner />

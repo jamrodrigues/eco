@@ -335,7 +335,7 @@ export default function CheckoutPage() {
     if (!mp) return
 
     setPaymentMethodId(null)
-    const fieldStyle = { style: { fontSize: "14px", color: "#111827" } }
+    const fieldStyle = { style: { fontSize: "16px", color: "#1D1614" } }
     const cardNumberField = mp.fields
       .create("cardNumber", { placeholder: "0000 0000 0000 0000", ...fieldStyle })
       .mount("mp-card-number")
@@ -588,7 +588,10 @@ export default function CheckoutPage() {
     return (
       <>
         <Header />
-        <div className="w-full max-w-container mx-auto px-4 py-10 text-textSecondary">Carregando...</div>
+        <div className="w-full max-w-container mx-auto px-4 py-10 text-muted">
+          <h1 className="sr-only">Finalizar compra</h1>
+          Carregando...
+        </div>
       </>
     )
   }
@@ -615,11 +618,12 @@ export default function CheckoutPage() {
       />
       <div className="w-full max-w-container mx-auto px-4 py-6 pb-10 grid md:grid-cols-[1fr_380px] gap-6">
         <div className="space-y-4">
+          <h1 className="sr-only">Finalizar compra</h1>
           <div className="bg-surface border border-black/[.09] rounded overflow-hidden">
             <div
               style={{
                 backgroundImage:
-                  "repeating-linear-gradient(45deg, #6FA6D6, #6FA6D6 33px, transparent 0, transparent 41px, #F18D9B 0, #F18D9B 74px, transparent 0, transparent 82px)",
+                  "repeating-linear-gradient(45deg, rgb(var(--brand-500)), rgb(var(--brand-500)) 33px, transparent 0, transparent 41px, rgb(var(--neutral-400)) 0, rgb(var(--neutral-400)) 74px, transparent 0, transparent 82px)",
                 height: "3px",
               }}
             />
@@ -660,8 +664,8 @@ export default function CheckoutPage() {
                   />
                 </Field>
                 {isPickup ? (
-                  <div className="col-span-2 rounded border border-black/[.09] bg-canvas px-3 py-2 text-xs text-textSecondary">
-                    <p className="font-semibold text-textPrimary">Retirada na loja — frete grátis</p>
+                  <div className="col-span-2 rounded border border-black/[.09] bg-canvas px-3 py-2 text-xs text-muted">
+                    <p className="font-semibold text-ink">Retirada na loja — frete grátis</p>
                     <p>
                       {brandConfig.legalName ? `${brandConfig.legalName} — ` : ""}
                       {brandConfig.address}
@@ -765,11 +769,11 @@ export default function CheckoutPage() {
             ))}
             <textarea
               placeholder="Mensagem para o vendedor (opcional)"
-              className="w-full border border-black/[.09] rounded px-2 py-1.5 text-sm mt-2"
+              className="w-full border border-fieldBorder rounded px-3 py-2 min-h-11 text-sm mt-2"
               rows={2}
             />
 
-            <h3 className="text-xs font-semibold text-textSecondary mt-3 mb-1.5">
+            <h3 className="text-xs font-semibold text-muted mt-3 mb-1.5">
               Modalidade de Envio
             </h3>
             <div className="space-y-1.5">
@@ -787,13 +791,13 @@ export default function CheckoutPage() {
                     onClick={() => handleShippingMethodChange(opt.id)}
                     className={`w-full text-left px-3 py-2 rounded border text-sm flex items-center justify-between ${
                       shippingMethod === opt.id && shipCalculated
-                        ? "border-brand text-brand font-semibold bg-brand-light"
+                        ? "border-action text-link font-semibold bg-brand-50"
                         : "border-black/[.09]"
                     } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
                   >
                     <span>
                       {opt.label}
-                      <span className="block text-[11px] font-normal text-textSecondary">
+                      <span className="block text-xs font-normal text-muted">
                         {opt.id === "express" && !hyperlocalAvailable
                           ? "indisponível para este CEP"
                           : opt.description}
@@ -808,9 +812,9 @@ export default function CheckoutPage() {
               <span>Frete</span>
               <span>
                 {!shipCalculated ? (
-                  <span className="text-textSecondary">Informe o CEP para calcular</span>
+                  <span className="text-muted">Informe o CEP para calcular</span>
                 ) : ship.free ? (
-                  <span className="text-freeShipping font-semibold">Grátis</span>
+                  <span className="text-success font-semibold">Grátis</span>
                 ) : (
                   formatBRL(ship.amount)
                 )}
@@ -829,7 +833,7 @@ export default function CheckoutPage() {
                   onClick={() => handleToggle({ method: opt.id })}
                   className={`w-full text-left px-3 py-2.5 rounded border text-sm flex items-center gap-2 ${
                     method === opt.id
-                      ? "border-brand text-brand font-semibold bg-brand-light"
+                      ? "border-action text-link font-semibold bg-brand-50"
                       : "border-black/[.09]"
                   } ${!opt.enabled ? "opacity-40 cursor-not-allowed" : ""}`}
                 >
@@ -846,20 +850,20 @@ export default function CheckoutPage() {
                   value={cardHolderName}
                   onChange={(e) => setCardHolderName(e.target.value)}
                   placeholder="Nome impresso no cartão"
-                  className="w-full border border-black/[.09] rounded px-2 py-1.5 text-sm"
+                  className="w-full border border-fieldBorder rounded px-3 py-2 min-h-11 text-sm"
                 />
                 {/* Divs vazios — a Mercado Pago monta um iframe próprio
                     em cada um (Secure Fields). Número, validade e CVV
                     nunca passam pelo state/JS desta página. */}
                 <div
                   id="mp-card-number"
-                  className="border border-black/[.09] rounded px-2 py-1.5 text-sm h-[38px]"
+                  className="border border-fieldBorder rounded px-3 py-2 min-h-11 text-sm h-[38px]"
                 />
                 {/* Altura sempre reservada (mesmo vazio) -- o SDK MP monta os
                     iframes de validade/CVV abaixo em posição fixa; sem essa
                     reserva, o texto condicional de bandeira detectada
                     empurra esses campos ao aparecer. */}
-                <p className="text-[11px] text-textSecondary h-[14px] flex items-center gap-1">
+                <p className="text-xs text-muted h-4 flex items-center gap-1">
                   {paymentMethodId && (
                     <>
                       <MaterialIcon name="credit_card" className="text-[13px] leading-none" />
@@ -870,23 +874,23 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <div
                     id="mp-card-expiry"
-                    className="border border-black/[.09] rounded px-2 py-1.5 text-sm h-[38px]"
+                    className="border border-fieldBorder rounded px-3 py-2 min-h-11 text-sm h-[38px]"
                   />
                   <div
                     id="mp-card-cvv"
-                    className="border border-black/[.09] rounded px-2 py-1.5 text-sm h-[38px]"
+                    className="border border-fieldBorder rounded px-3 py-2 min-h-11 text-sm h-[38px]"
                   />
                 </div>
                 <select
                   value={installments}
                   onChange={(e) => setInstallments(Number(e.target.value))}
-                  className="w-full border border-black/[.09] rounded px-2 py-1.5 text-sm"
+                  className="w-full border border-fieldBorder rounded px-3 py-2 min-h-11 text-sm"
                 >
                   <option value={1}>1x sem juros</option>
                   <option value={2}>2x sem juros</option>
                   <option value={3}>3x sem juros</option>
                 </select>
-                <p className="text-[11px] text-textSecondary">
+                <p className="text-xs text-muted">
                   Informe também o CPF do titular no campo CPF acima.
                 </p>
               </div>
@@ -927,23 +931,23 @@ export default function CheckoutPage() {
             )}
           </div>
           {pricingError && (
-            <p role="alert" className="text-red-600 text-xs mt-2">
+            <p role="alert" className="text-danger text-xs mt-2">
               {pricingError}
             </p>
           )}
           <div className="border-t border-black/[.09] mt-3 pt-3 flex items-center justify-between">
             <span className="font-semibold">Pagamento Total</span>
-            <span className="text-brand font-extrabold text-xl">{formatBRL(displayTotal)}</span>
+            <span className="text-action font-extrabold text-xl">{formatBRL(displayTotal)}</span>
           </div>
           {error && (
-            <p role="alert" className="text-red-600 text-xs mt-2">
+            <p role="alert" className="text-danger text-xs mt-2">
               {error}
             </p>
           )}
           <button
             onClick={handlePlaceOrder}
             disabled={placing || !pricing || toggling || changingShipping}
-            className="w-full bg-brand text-white font-semibold py-3 rounded mt-4 disabled:opacity-50"
+            className="w-full bg-action hover:bg-action-hover text-white font-semibold py-3 min-h-12 rounded mt-4 disabled:opacity-50"
           >
             {placing ? "Processando..." : "Fazer Pedido →"}
           </button>
@@ -967,7 +971,7 @@ function Row({
   return (
     <div
       className={`flex items-center justify-between ${
-        negative ? (highlight ? "text-pixBadge font-semibold" : "text-textSecondary") : ""
+        negative ? (highlight ? "text-info font-semibold" : "text-muted") : ""
       }`}
     >
       <span>{label}</span>
@@ -977,7 +981,7 @@ function Row({
 }
 
 function inputClass(error?: string) {
-  return `w-full border rounded px-2 py-1.5 ${error ? "border-red-500" : "border-black/[.09]"}`
+  return `w-full border rounded px-3 py-2 min-h-11 ${error ? "border-danger" : "border-fieldBorder"}`
 }
 
 function Field({
@@ -993,7 +997,7 @@ function Field({
     <div className={className}>
       {children}
       {error && (
-        <p role="alert" className="text-red-600 text-[11px] mt-0.5">
+        <p role="alert" className="text-danger text-xs mt-0.5">
           {error}
         </p>
       )}

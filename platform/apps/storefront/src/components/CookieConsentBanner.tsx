@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 const STORAGE_KEY = "cookie_consent"
 
@@ -44,6 +45,38 @@ export default function CookieConsentBanner() {
   const [visible, setVisible] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [analyticsChecked, setAnalyticsChecked] = useState(false)
+  const [barOffset, setBarOffset] = useState(0)
+  const pathname = usePathname()
+
+  // Barras fixas do rodape (navegacao do celular, compra da PDP, total do
+  // carrinho) marcam-se com data-bottom-bar: o banner sobe acima da mais alta
+  // para nunca cobrir "Adicionar"/"Finalizar". Em telas >= md elas ficam
+  // ocultas (altura 0) e o banner volta para o rodape.
+  useEffect(() => {
+    if (!visible) return
+    let frame = 0
+    const measure = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const heights = Array.from(document.querySelectorAll<HTMLElement>("[data-bottom-bar]")).map(
+          (el) => (getComputedStyle(el).display === "none" ? 0 : el.getBoundingClientRect().height)
+        )
+        setBarOffset(Math.ceil(Math.max(0, ...heights)))
+      })
+    }
+    measure()
+    const mutation = new MutationObserver(measure)
+    mutation.observe(document.body, { childList: true, subtree: true })
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
+    document.querySelectorAll("[data-bottom-bar]").forEach((el) => resize?.observe(el))
+    window.addEventListener("resize", measure)
+    return () => {
+      cancelAnimationFrame(frame)
+      mutation.disconnect()
+      resize?.disconnect()
+      window.removeEventListener("resize", measure)
+    }
+  }, [visible, pathname])
 
   useEffect(() => {
     // Leitura de localStorage (sistema externo) só é possível no client,
@@ -79,58 +112,68 @@ export default function CookieConsentBanner() {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[70] bg-white border-t border-black/[.09] shadow-[0_-2px_12px_rgba(0,0,0,0.08)] p-4">
-      <div className="max-w-container mx-auto">
-        <p className="text-sm text-textPrimary mb-1">
-          Usamos cookies essenciais para o funcionamento da loja. Com sua permissão, também
-          gostaríamos de usar cookies de analytics para melhorar sua experiência.
-        </p>
-        <p className="text-xs text-textSecondary mb-3">
-          Veja nossa{" "}
-          <Link href="/institucional/cookies" target="_blank" className="text-brand underline">
-            Política de Cookies
-          </Link>
-          .
-        </p>
+    <div
+      role="region"
+      aria-label="Preferências de cookies"
+      style={{ bottom: barOffset }}
+      className="fixed left-0 right-0 z-[70] bg-white border-t border-black/[.12] shadow-[0_-2px_12px_rgba(0,0,0,0.12)] px-3 py-2.5 md:p-4 max-h-[70vh] overflow-y-auto"
+    >
+      <div className="max-w-container mx-auto md:flex md:items-center md:gap-6">
+        <div className="md:flex-1">
+          <p className="text-sm text-ink leading-5">
+            Usamos cookies essenciais para a loja funcionar e, se você permitir, de análise.{" "}
+            <Link
+              href="/institucional/cookies"
+              target="_blank"
+              className="text-link underline whitespace-nowrap"
+            >
+              Política de Cookies
+            </Link>
+          </p>
 
-        {expanded && (
-          <div className="mb-3 space-y-2 text-sm">
-            <label className="flex items-center gap-2 opacity-60">
-              <input type="checkbox" checked disabled />
-              Cookies essenciais (sempre ativos)
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={analyticsChecked}
-                onChange={(e) => setAnalyticsChecked(e.target.checked)}
-              />
-              Cookies de analytics/marketing
-            </label>
-          </div>
-        )}
+          {expanded && (
+            <div className="mt-2 space-y-1 text-sm">
+              <label className="flex items-center gap-2 min-h-11 text-muted">
+                <input type="checkbox" checked disabled className="h-5 w-5" />
+                Cookies essenciais (sempre ativos)
+              </label>
+              <label className="flex items-center gap-2 min-h-11">
+                <input
+                  type="checkbox"
+                  checked={analyticsChecked}
+                  onChange={(e) => setAnalyticsChecked(e.target.checked)}
+                  className="h-5 w-5 accent-action"
+                />
+                Cookies de analytics/marketing
+              </label>
+            </div>
+          )}
+        </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-2 md:mt-0 grid grid-cols-3 gap-2 md:flex md:shrink-0">
           <button
             onClick={acceptAll}
-            className="px-4 py-2 bg-brand text-white text-sm font-semibold rounded"
+            className="min-h-11 px-3 border-2 border-action text-link text-sm font-semibold rounded hover:bg-brand-50"
           >
-            Aceitar todos
+            Aceitar
           </button>
           <button
             onClick={acceptEssentialOnly}
-            className="px-4 py-2 border border-black/[.15] text-sm rounded"
+            className="min-h-11 px-2 border-2 border-action text-link text-sm font-semibold rounded hover:bg-brand-50"
           >
             Só essenciais
           </button>
           {expanded ? (
-            <button onClick={saveCustom} className="px-4 py-2 border border-black/[.15] text-sm rounded">
+            <button
+              onClick={saveCustom}
+              className="min-h-11 px-3 bg-action hover:bg-action-hover text-white text-sm font-semibold rounded"
+            >
               Salvar escolha
             </button>
           ) : (
             <button
               onClick={() => setExpanded(true)}
-              className="px-4 py-2 text-sm text-textSecondary underline"
+              className="min-h-11 px-3 text-sm font-semibold text-link underline"
             >
               Personalizar
             </button>

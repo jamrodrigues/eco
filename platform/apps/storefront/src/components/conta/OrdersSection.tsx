@@ -3,6 +3,8 @@
 import { useState } from "react"
 import Link from "next/link"
 import MaterialIcon from "@/components/MaterialIcon"
+import NoPhoto from "@/components/NoPhoto"
+import SmartImage from "@/components/SmartImage"
 import type { MyOrder } from "@/lib/orders"
 import { ORDER_TABS, orderMatchesTab, type OrderTabKey } from "@/lib/account"
 
@@ -50,17 +52,17 @@ export default function OrdersSection({ orders }: { orders: MyOrder[] }) {
 
       {filtered.length === 0 && (
         <div className="py-10 text-center">
-          <MaterialIcon name="shopping_bag" className="text-5xl text-textSecondary mb-2" />
+          <MaterialIcon name="shopping_bag" className="text-5xl text-muted mb-2" />
           {orders.length === 0 ? (
             <>
               <p className="font-semibold text-ink">Você ainda não fez pedidos</p>
-              <p className="text-sm text-textSecondary mb-4">Quando comprar, seus pedidos aparecem aqui.</p>
+              <p className="text-sm text-muted mb-4">Quando comprar, seus pedidos aparecem aqui.</p>
               <Link href="/busca" className="inline-flex items-center min-h-11 px-6 bg-action hover:bg-action-hover text-white font-semibold rounded">
                 Ver ofertas
               </Link>
             </>
           ) : (
-            <p className="text-sm text-textSecondary">Nenhum pedido nesta categoria.</p>
+            <p className="text-sm text-muted">Nenhum pedido nesta categoria.</p>
           )}
         </div>
       )}
@@ -71,11 +73,11 @@ export default function OrdersSection({ orders }: { orders: MyOrder[] }) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-semibold">Pedido #{order.display_id}</p>
-                <p className="text-textSecondary text-xs">{formatDate(order.created_at)}</p>
+                <p className="text-muted text-xs">{formatDate(order.created_at)}</p>
               </div>
               <div className="text-right">
                 <p className="font-semibold">{formatBRL(order.total)}</p>
-                <p className="text-textSecondary text-xs">
+                <p className="text-muted text-xs">
                   {PAYMENT_STATUS_LABEL[order.payment_status] || order.payment_status}
                 </p>
               </div>
@@ -86,17 +88,16 @@ export default function OrdersSection({ orders }: { orders: MyOrder[] }) {
                   {order.items.slice(0, 3).map((item) => (
                     <div key={item.id} className="w-10 h-10 rounded border border-white bg-canvas overflow-hidden shrink-0">
                       {item.thumbnail ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.thumbnail} alt={item.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-textSecondary">
-                          <MaterialIcon name="hide_image" className="text-sm" />
+                        <div className="relative w-full h-full">
+                          <SmartImage src={item.thumbnail} alt={item.title} fill sizes="40px" className="object-cover" />
                         </div>
+                      ) : (
+                        <NoPhoto compact />
                       )}
                     </div>
                   ))}
                 </div>
-                <p className="text-textSecondary text-xs line-clamp-1 min-w-0">
+                <p className="text-muted text-xs line-clamp-1 min-w-0">
                   {order.items.map((i) => i.title).join(", ")}
                 </p>
               </div>

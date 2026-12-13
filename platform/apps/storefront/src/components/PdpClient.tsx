@@ -22,6 +22,7 @@ import SpecsTable from "./SpecsTable"
 import ReviewsBlock from "./ReviewsBlock"
 import MotorcycleFitmentBar from "./MotorcycleFitmentBar"
 import MaterialIcon from "./MaterialIcon"
+import SmartImage from "./SmartImage"
 import manifest from "../../public/assets/manifest.json"
 
 const manifestImageByHandle: Record<string, { src: string; alt: string }> = {
@@ -123,32 +124,32 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
         <div className="flex-1 min-w-0">
           {brandConfig.features.showOfficialBadge && (
             <div className="flex items-center gap-2 mb-1">
-              <span className="bg-badgeOfficial text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+              <span className="bg-danger text-white text-xs font-bold px-1.5 py-0.5 rounded">
                 {brandConfig.officialBadgeLabel}
               </span>
             </div>
           )}
-          <h1 className="text-lg font-semibold text-textPrimary">{product.title}</h1>
-          {socialLine && <p className="text-sm text-textSecondary mt-1">{socialLine}</p>}
+          <h1 className="text-lg font-semibold text-ink">{product.title}</h1>
+          {socialLine && <p className="text-sm text-muted mt-1">{socialLine}</p>}
 
-          <div className="bg-[#FAFAFA] p-4 rounded mt-3">
+          <div className="bg-neutral-50 p-4 rounded mt-3">
             <div className="flex items-baseline gap-2">
               {hasDiscount && (
-                <span className="text-textSecondary line-through text-sm">
+                <span className="text-muted line-through text-sm">
                   {formatBRL(originalPrice)}
                 </span>
               )}
-              <span className="text-brand font-extrabold text-[30px]">{formatBRL(price)}</span>
+              <span className="text-action font-extrabold text-[30px] tabular">{formatBRL(price)}</span>
               {hasDiscount && (
-                <span className="bg-badgeDiscount text-[#7A2E0E] text-xs font-bold px-1.5 py-0.5 rounded">
+                <span className="bg-warning-bg text-warning text-xs font-bold px-1.5 py-0.5 rounded">
                   {discountPercent}% OFF
                 </span>
               )}
             </div>
-            <p className="text-pixBadge text-sm font-semibold mt-1">
+            <p className="text-info text-sm font-semibold mt-1">
               {formatBRL(pixPrice)} com Desconto Pix de 10% exclusivo
             </p>
-            <p className="text-textSecondary text-xs mt-1">
+            <p className="text-muted text-xs mt-1">
               em até 3x {installment} sem juros no cartão
             </p>
           </div>
@@ -161,8 +162,8 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
             <div
               className={`mt-3 px-3 py-2 rounded text-sm font-semibold flex items-center gap-1.5 ${
                 isCompatible
-                  ? "bg-freeShipping/10 text-freeShipping"
-                  : "bg-badgeOfficial/10 text-badgeOfficial"
+                  ? "bg-success-bg text-success"
+                  : "bg-danger-bg text-danger"
               }`}
             >
               <MaterialIcon name={isCompatible ? "check_circle" : "warning"} />
@@ -175,7 +176,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
           {brandConfig.features.enableOemPartNumberSearch &&
             (selectedVariant?.metadata?.oem_part_number ||
               selectedVariant?.metadata?.ean_barcode) && (
-              <div className="mt-2 flex flex-wrap gap-3 text-xs text-textSecondary">
+              <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
                 {selectedVariant?.metadata?.oem_part_number && (
                   <span>Cód. OEM: {selectedVariant.metadata.oem_part_number}</span>
                 )}
@@ -192,21 +193,23 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="w-8 h-8 flex items-center justify-center text-lg"
+                aria-label="Diminuir quantidade"
+                className="w-11 h-11 flex items-center justify-center text-lg"
               >
                 −
               </button>
-              <span className="w-10 text-center text-sm">{quantity}</span>
+              <span className="w-10 text-center text-sm tabular" aria-live="polite">{quantity}</span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))}
                 disabled={quantity >= stock}
-                className="w-8 h-8 flex items-center justify-center text-lg disabled:opacity-30"
+                aria-label="Aumentar quantidade"
+                className="w-11 h-11 flex items-center justify-center text-lg disabled:opacity-30"
               >
                 +
               </button>
             </div>
-            <span className="text-xs text-textSecondary">
+            <span className="text-xs text-muted">
               {stock > 0 ? `${stock} em estoque` : "Esgotado"}
             </span>
           </div>
@@ -216,7 +219,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
               type="button"
               disabled={!selectedVariant || stock === 0 || busy}
               onClick={() => handleAddToCart(false)}
-              className="flex-1 bg-brand-light border border-brand text-brand font-semibold py-3 rounded disabled:opacity-40"
+              className="flex-1 bg-brand-50 border border-action text-link font-semibold py-3 min-h-12 rounded disabled:opacity-40"
             >
               Adicionar ao Carrinho
             </button>
@@ -224,7 +227,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
               type="button"
               disabled={!selectedVariant || stock === 0 || busy}
               onClick={() => handleAddToCart(true)}
-              className="flex-1 bg-brand text-white font-semibold py-3 rounded disabled:opacity-40"
+              className="flex-1 bg-action text-white font-semibold py-3 min-h-12 rounded disabled:opacity-40"
             >
               Comprar Agora
             </button>
@@ -238,16 +241,18 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
       </div>
 
       {/* Mobile fixed action bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-black/[.09] px-3 py-2 flex items-center gap-2">
+      <div data-bottom-bar className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-black/[.09] px-3 py-2 flex items-center gap-2">
         <Link
           href="/institucional/central-de-ajuda"
-          className="w-11 h-11 flex items-center justify-center rounded-full bg-freeShipping/10 text-freeShipping"
+          aria-label="Central de ajuda"
+          className="w-11 h-11 flex items-center justify-center rounded-full bg-success-bg text-success"
         >
           <MaterialIcon name="help" className="text-xl" />
         </Link>
         <a
           href="/cart"
-          className="w-11 h-11 flex items-center justify-center rounded-full bg-canvas"
+          aria-label="Ir para o carrinho"
+          className="w-11 h-11 flex items-center justify-center rounded-full bg-neutral-100"
         >
           <MaterialIcon name="shopping_cart" className="text-xl" />
         </a>
@@ -255,7 +260,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
           type="button"
           onClick={() => setSheetOpen("add")}
           disabled={stock === 0}
-          className="flex-1 bg-brand-light border border-brand text-brand font-semibold py-3 rounded disabled:opacity-40"
+          className="flex-1 bg-brand-50 border border-action text-link font-semibold py-3 min-h-12 rounded disabled:opacity-40"
         >
           Adicionar
         </button>
@@ -263,7 +268,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
           type="button"
           onClick={() => setSheetOpen("buy")}
           disabled={stock === 0}
-          className="flex-1 bg-brand text-white font-semibold py-3 rounded disabled:opacity-40"
+          className="flex-1 bg-action text-white font-semibold py-3 min-h-12 rounded disabled:opacity-40"
         >
           Comprar
         </button>
@@ -272,12 +277,13 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
       <BottomSheetDrawer open={sheetOpen !== null} onClose={() => setSheetOpen(null)}>
         <div className="flex gap-3">
           {images[0] && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={images[0]} alt="" className="w-20 h-20 rounded object-cover shrink-0" />
+            <div className="relative w-20 h-20 rounded overflow-hidden shrink-0">
+              <SmartImage src={images[0]} alt="" fill sizes="80px" className="object-cover" />
+            </div>
           )}
           <div>
-            <p className="text-brand font-extrabold text-lg">{formatBRL(price)}</p>
-            <p className="text-xs text-textSecondary">
+            <p className="text-action font-extrabold text-lg">{formatBRL(price)}</p>
+            <p className="text-xs text-muted">
               {stock > 0 ? `${stock} em estoque` : "Esgotado"}
             </p>
           </div>
@@ -289,7 +295,7 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
           type="button"
           disabled={!selectedVariant || stock === 0 || busy}
           onClick={() => handleAddToCart(sheetOpen === "buy")}
-          className="w-full bg-brand text-white font-semibold py-3 rounded mt-5 disabled:opacity-40"
+          className="w-full bg-action text-white font-semibold py-3 rounded mt-5 disabled:opacity-40"
         >
           {sheetOpen === "buy" ? "Comprar Agora" : "Confirmar"}
         </button>

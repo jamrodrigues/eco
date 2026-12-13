@@ -40,11 +40,11 @@ export default function CoinsSection({ coins }: { coins: MyCoins }) {
         <div className="min-w-0">
           <p className="text-xl font-bold text-ink">{coins.coins_balance} moedas disponíveis</p>
           {s && s.coins_per_real > 0 && (
-            <p className="text-sm text-textSecondary">
+            <p className="text-sm text-muted">
               equivalem a {brl(coinsToBRL(coins.coins_balance, s.coins_per_real))}
             </p>
           )}
-          {expires && <p className="text-sm text-textSecondary">Próxima expiração: {fmtDate(expires)}</p>}
+          {expires && <p className="text-sm text-muted">Próxima expiração: {fmtDate(expires)}</p>}
         </div>
         <Link href="/cart" className="ml-auto inline-flex items-center min-h-11 px-4 bg-action hover:bg-action-hover text-white text-sm font-semibold rounded">
           Usar no carrinho
@@ -52,7 +52,7 @@ export default function CoinsSection({ coins }: { coins: MyCoins }) {
       </div>
 
       {s && s.coins_per_real > 0 && (
-        <ul className="text-sm text-textSecondary mb-5 list-disc pl-5 space-y-1">
+        <ul className="text-sm text-muted mb-5 list-disc pl-5 space-y-1">
           <li>
             {s.coins_per_real} moedas = {brl(1)}.
           </li>
@@ -86,16 +86,16 @@ export default function CoinsSection({ coins }: { coins: MyCoins }) {
       </div>
 
       {rows.length === 0 && (
-        <p className="text-textSecondary text-sm py-6 text-center">Nenhuma movimentação nesta categoria.</p>
+        <p className="text-muted text-sm py-6 text-center">Nenhuma movimentação nesta categoria.</p>
       )}
       <ul className="space-y-2">
         {rows.map((t) => (
           <li key={t.id} className="border border-black/[.12] rounded p-3 flex items-center justify-between text-sm">
             <div>
               <p className="font-semibold">{COIN_TYPE_LABEL[t.type] || t.type}</p>
-              <p className="text-textSecondary text-xs">{fmtDate(t.created_at)}</p>
+              <p className="text-muted text-xs">{fmtDate(t.created_at)}</p>
             </div>
-            <p className={`font-semibold ${t.amount >= 0 ? "text-green-700" : "text-danger"}`}>
+            <p className={`font-semibold ${t.amount >= 0 ? "text-success" : "text-danger"}`}>
               {t.amount >= 0 ? "+" : ""}
               {t.amount}
             </p>

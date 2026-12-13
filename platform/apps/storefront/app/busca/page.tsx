@@ -34,13 +34,13 @@ export default async function BuscaPage({
     <>
       <Header />
       <section className="w-full max-w-container mx-auto px-4 mt-5 mb-20 md:mb-10">
-        <h1 className="sticky top-0 md:top-header bg-canvas py-2 font-bold text-lg text-textPrimary z-10">
+        <h1 className="sticky top-0 md:top-header bg-canvas py-2 font-bold text-lg text-ink z-10">
           {title}
         </h1>
         {products.length === 0 ? (
           <div className="py-10 text-center">
-            <p className="text-textSecondary">Nenhum produto encontrado.</p>
-            <Link href="/busca" className="inline-block mt-3 text-brand font-semibold hover:underline">
+            <p className="text-muted">Nenhum produto encontrado.</p>
+            <Link href="/busca" className="inline-block mt-3 text-link font-semibold hover:underline">
               Ver todos os produtos
             </Link>
           </div>

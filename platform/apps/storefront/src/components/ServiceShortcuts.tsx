@@ -30,9 +30,9 @@ export default function ServiceShortcuts() {
             className="flex flex-col items-center gap-1 w-20"
           >
             <div className="w-10 h-10 rounded-full bg-surface border border-black/[.09] flex items-center justify-center">
-              <MaterialIcon name={item.icon} className="text-xl text-brand" />
+              <MaterialIcon name={item.icon} className="text-xl text-action" />
             </div>
-            <span className="text-[11px] text-textSecondary text-center leading-tight">
+            <span className="text-xs text-muted text-center leading-tight">
               {item.label}
             </span>
           </Link>

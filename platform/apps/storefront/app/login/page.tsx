@@ -69,7 +69,7 @@ function LoginForm() {
       <AuthShell>
         <div role="status" className="text-center py-4">
           <h1 className="font-bold text-lg text-ink mb-2">{welcome}</h1>
-          <p className="text-sm text-textSecondary mb-4">Você já está logado. Boas compras!</p>
+          <p className="text-sm text-muted mb-4">Você já está logado. Boas compras!</p>
           <button type="button" onClick={() => router.push(next)} className={primaryButton}>
             Continuar
           </button>
@@ -80,7 +80,7 @@ function LoginForm() {
 
   const tab = (m: Mode) =>
     `flex-1 min-h-12 text-sm font-semibold border-b-2 ${
-      mode === m ? "text-link border-link" : "text-textSecondary border-transparent"
+      mode === m ? "text-link border-link" : "text-muted border-transparent"
     }`
 
   return (

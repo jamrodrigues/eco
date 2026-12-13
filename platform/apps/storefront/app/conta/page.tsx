@@ -108,9 +108,9 @@ function ContaContent() {
       <>
         <Header />
         <section className="w-full max-w-container mx-auto px-4 py-16 mb-20 md:mb-10 min-h-[50vh] flex flex-col items-center justify-center text-center">
-          <MaterialIcon name="person" className="text-5xl mb-4 text-textSecondary" />
+          <MaterialIcon name="person" className="text-5xl mb-4 text-muted" />
           <h1 className="text-xl font-bold text-ink mb-2">Você ainda não entrou</h1>
-          <p className="text-textSecondary text-sm mb-4">
+          <p className="text-muted text-sm mb-4">
             Entre na sua conta para ver pedidos, moedas e endereços salvos.
           </p>
           {error && <ErrorBox>{error}</ErrorBox>}
@@ -145,7 +145,8 @@ function ContaContent() {
 
         <div className="flex flex-col md:flex-row gap-6 items-start">
           {/* Sidebar (desktop) */}
-          <aside className="hidden md:block w-60 shrink-0 sticky top-[140px]">
+          <div className="hidden md:block w-60 shrink-0 sticky top-[140px]">
+            <h1 className="sr-only">Minha conta</h1>
             <div className="flex items-center gap-3 mb-4 pb-4 border-b border-black/[.09]">
               <div className="w-12 h-12 rounded-full bg-action text-white flex items-center justify-center font-bold text-lg shrink-0">
                 {initial}
@@ -159,7 +160,7 @@ function ContaContent() {
             </div>
             {GROUPS.map((g) => (
               <nav key={g} aria-label={g} className="mb-4">
-                <p className="text-xs uppercase tracking-wide text-textSecondary font-semibold mb-1 px-1">{g}</p>
+                <p className="text-xs uppercase tracking-wide text-muted font-semibold mb-1 px-1">{g}</p>
                 {NAV.filter((n) => n.group === g).map((n) => (
                   <button
                     key={n.key}
@@ -167,7 +168,7 @@ function ContaContent() {
                     onClick={() => setTab(n.key)}
                     aria-current={tab === n.key ? "page" : undefined}
                     className={`block w-full text-left px-3 min-h-11 rounded text-sm ${
-                      tab === n.key ? "bg-action/10 text-action font-semibold" : "text-ink hover:bg-black/[.04]"
+                      tab === n.key ? "bg-brand-50 text-link font-semibold" : "text-ink hover:bg-black/[.04]"
                     }`}
                   >
                     {n.label}
@@ -178,14 +179,14 @@ function ContaContent() {
             <button type="button" onClick={logout} className="block w-full text-left px-3 min-h-11 rounded text-sm font-semibold text-danger hover:bg-black/[.04]">
               Sair
             </button>
-          </aside>
+          </div>
 
           {/* Cabeçalho + abas (celular) */}
           <div className="md:hidden w-full">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="min-w-0">
                 <h1 className="text-xl font-bold text-ink mb-1 truncate">Olá, {displayName}</h1>
-                <p className="text-textSecondary text-sm truncate">{customer.email}</p>
+                <p className="text-muted text-sm truncate">{customer.email}</p>
               </div>
               <button
                 type="button"
@@ -204,7 +205,7 @@ function ContaContent() {
                   onClick={() => setTab(n.key)}
                   aria-current={tab === n.key ? "page" : undefined}
                   className={`px-3 min-h-11 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap ${
-                    tab === n.key ? "border-link text-link" : "border-transparent text-textSecondary"
+                    tab === n.key ? "border-link text-link" : "border-transparent text-muted"
                   }`}
                 >
                   {n.label}
@@ -230,7 +231,7 @@ function ContaContent() {
             {tab === "privacidade" && (
               <div className="max-w-xl">
                 <h2 className="font-bold text-lg text-ink mb-1">Privacidade</h2>
-                <p className="text-sm text-textSecondary mb-5">Como tratamos seus dados e o que você pode controlar.</p>
+                <p className="text-sm text-muted mb-5">Como tratamos seus dados e o que você pode controlar.</p>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_BANNER_EVENT))}
@@ -261,7 +262,7 @@ function ContaContent() {
               (coins ? (
                 <CoinsSection coins={coins} />
               ) : (
-                <p className="text-sm text-textSecondary">Não foi possível carregar suas moedas agora.</p>
+                <p className="text-sm text-muted">Não foi possível carregar suas moedas agora.</p>
               ))}
           </section>
         </div>

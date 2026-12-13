@@ -95,33 +95,33 @@ export default function OrderSuccessPage() {
       <Header />
       <div className="w-full max-w-container mx-auto px-4 py-10 flex flex-col items-center text-center">
         {status === "paid" ? (
-          <div className="bg-freeShipping/10 text-freeShipping font-bold text-lg rounded-full px-6 py-3 flex items-center gap-2">
+          <div className="bg-success-bg text-success font-bold text-lg rounded-full px-6 py-3 flex items-center gap-2">
             <MaterialIcon name="check_circle" className="text-xl leading-none" />{" "}
             {method === "pix" ? "Pagamento Pix Compensado!" : "Pagamento Aprovado!"}
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-textSecondary text-sm">
-            <span className="w-2 h-2 rounded-full bg-pixBadge animate-pulse" />
+          <div className="flex items-center gap-2 text-muted text-sm">
+            <span className="w-2 h-2 rounded-full bg-info animate-pulse" />
             Aguardando liquidação bancária automática...
           </div>
         )}
 
         <h1 className="text-xl font-semibold mt-4">Pedido realizado com sucesso!</h1>
-        <p className="text-textSecondary text-sm mt-1">Número do pedido: {orderNumber}</p>
+        <p className="text-muted text-sm mt-1">Número do pedido: {orderNumber}</p>
         {total > 0 && (
-          <p className="text-brand font-extrabold text-2xl mt-2">{formatBRL(total)}</p>
+          <p className="text-action font-extrabold text-2xl mt-2">{formatBRL(total)}</p>
         )}
 
         {method === "pix" && pixSession && status === "pending" && (
           <div className="bg-surface border border-black/[.09] rounded p-6 mt-6 max-w-sm w-full">
-            <p className="text-sm text-textSecondary mb-2">
+            <p className="text-sm text-muted mb-2">
               Pix expira em <span className="font-mono font-semibold">{countdown}</span>
             </p>
             <div className="flex justify-center">
               <PixQrCanvas emv={pixSession.qr_code_emv} />
             </div>
             <div className="mt-4">
-              <p className="text-xs text-textSecondary mb-1">Pix Copia e Cola</p>
+              <p className="text-xs text-muted mb-1">Pix Copia e Cola</p>
               <div className="flex gap-2">
                 <input
                   readOnly
@@ -130,7 +130,7 @@ export default function OrderSuccessPage() {
                 />
                 <button
                   onClick={handleCopy}
-                  className="px-3 py-1.5 text-sm bg-brand text-white rounded shrink-0"
+                  className="px-3 py-1.5 text-sm bg-action text-white rounded shrink-0"
                 >
                   Copiar
                 </button>
@@ -138,14 +138,14 @@ export default function OrderSuccessPage() {
             </div>
             <button
               onClick={handleSimulate}
-              className="w-full mt-4 border border-dashed border-brand text-brand text-sm py-2 rounded"
+              className="w-full mt-4 border border-dashed border-action text-link text-sm py-2 rounded"
             >
               Simular Confirmação de Pagamento
             </button>
           </div>
         )}
 
-        <Link href="/" className="text-brand text-sm font-semibold mt-8">
+        <Link href="/" className="text-link text-sm font-semibold mt-8">
           Voltar à loja
         </Link>
       </div>

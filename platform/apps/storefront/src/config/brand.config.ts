@@ -6,10 +6,8 @@ export interface BrandConfig {
   guaranteeTitle: string
   guaranteeDescription: string
   theme: {
+    /** Cor da marca viva: theme-color do navegador, manifest e icones. As demais cores vivem em globals.css (:root). */
     primaryHex: string
-    headerGradientStart: string
-    headerGradientEnd: string
-    secondaryLightBg: string
   }
   features: {
     enableVehicleFitmentFilter: boolean
@@ -58,9 +56,6 @@ export const brandConfig: BrandConfig = {
     "Peça 100% compatível com a sua moto ou devolução gratuita em até 7 dias.",
   theme: {
     primaryHex: "#FF5A1F",
-    headerGradientStart: "#E8440A",
-    headerGradientEnd: "#FF7A33",
-    secondaryLightBg: "rgba(255, 90, 31, 0.08)",
   },
   features: {
     enableVehicleFitmentFilter: true,

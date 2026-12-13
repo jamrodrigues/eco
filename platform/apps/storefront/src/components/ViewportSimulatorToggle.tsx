@@ -21,13 +21,13 @@ export default function ViewportSimulatorToggle() {
       >
         <button
           onClick={() => setMode("auto")}
-          className={`px-3 py-1 rounded-full flex items-center gap-1 ${mode === "auto" ? "bg-brand" : ""}`}
+          className={`px-3 py-1 rounded-full flex items-center gap-1 ${mode === "auto" ? "bg-action" : ""}`}
         >
           <MaterialIcon name="computer" className="text-sm" /> Desktop
         </button>
         <button
           onClick={() => setMode("mobile")}
-          className={`px-3 py-1 rounded-full flex items-center gap-1 ${mode === "mobile" ? "bg-brand" : ""}`}
+          className={`px-3 py-1 rounded-full flex items-center gap-1 ${mode === "mobile" ? "bg-action" : ""}`}
         >
           <MaterialIcon name="smartphone" className="text-sm" /> 375px
         </button>

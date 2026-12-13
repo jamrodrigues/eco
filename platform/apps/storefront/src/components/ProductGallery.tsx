@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react"
 import MaterialIcon from "./MaterialIcon"
+import NoPhoto from "./NoPhoto"
+import SmartImage from "./SmartImage"
 
 export default function ProductGallery({
   images,
@@ -33,10 +35,17 @@ export default function ProductGallery({
         onMouseLeave={() => setZoom(null)}
       >
         {active ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={active} alt={title} className="w-full h-full object-cover" />
+          <SmartImage
+            key={active}
+            src={active}
+            alt={title}
+            fill
+            priority={activeIndex === 0}
+            sizes="(max-width: 768px) 100vw, 480px"
+            className="object-cover"
+          />
         ) : (
-          <div className="w-full h-full shimmer" />
+          <NoPhoto />
         )}
         {zoom && active && (
           <div
@@ -58,29 +67,28 @@ export default function ProductGallery({
               type="button"
               onMouseEnter={() => setActiveIndex(i)}
               onClick={() => setActiveIndex(i)}
-              className={`w-16 h-16 rounded overflow-hidden border-2 ${
-                i === activeIndex ? "border-brand" : "border-transparent"
+              aria-label={`Ver foto ${i + 1} de ${list.length}`}
+              className={`relative w-16 h-16 rounded overflow-hidden border-2 ${
+                i === activeIndex ? "border-action" : "border-transparent"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="" className="w-full h-full object-cover" />
+              <SmartImage src={img} alt="" fill sizes="64px" className="object-cover" />
             </button>
           ))}
         </div>
       )}
 
-      <div className="flex items-center gap-4 mt-3 text-sm text-textSecondary">
+      <div className="flex items-center gap-2 mt-3 text-sm text-muted">
         <a
           href={`https://wa.me/?text=${encodeURIComponent(title)}`}
           target="_blank"
           rel="noreferrer"
-          className="hover:text-brand flex items-center gap-1"
+          className="hover:text-link flex items-center gap-1 min-h-11 px-2"
         >
           <MaterialIcon name="share" className="text-base" /> Compartilhar
         </a>
-        <button type="button" className="hover:text-brand flex items-center gap-1">
+        <button type="button" className="hover:text-link flex items-center gap-1 min-h-11 px-2">
           <MaterialIcon name="favorite" className="text-base" /> Favoritar
-
         </button>
       </div>
     </div>

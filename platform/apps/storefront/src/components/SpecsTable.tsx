@@ -62,19 +62,19 @@ export default function SpecsTable({
 
   return (
     <div className="bg-surface border border-black/[.09] rounded p-4">
-      <h3 className="font-semibold text-sm mb-3">Ficha Técnica</h3>
+      <h2 className="font-semibold text-sm mb-3">Ficha Técnica</h2>
       <table className="w-full text-sm">
         <tbody>
           {rows.map((row) => (
             <tr key={row.label} className="border-b border-black/[.06] last:border-0">
-              <td className="py-1.5 text-textSecondary w-40">{row.label}</td>
+              <td className="py-1.5 text-muted w-40">{row.label}</td>
               <td className="py-1.5">{row.value}</td>
             </tr>
           ))}
         </tbody>
       </table>
       {product.description && (
-        <p className="text-sm text-textPrimary mt-4 whitespace-pre-line">{product.description}</p>
+        <p className="text-sm text-ink mt-4 whitespace-pre-line">{product.description}</p>
       )}
     </div>
   )

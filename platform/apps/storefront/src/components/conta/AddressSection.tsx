@@ -159,7 +159,7 @@ export default function AddressSection({
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <h2 className="font-bold text-lg text-ink">Meus endereços</h2>
-          <p className="text-sm text-textSecondary">Usados para preencher a entrega no checkout</p>
+          <p className="text-sm text-muted">Usados para preencher a entrega no checkout</p>
         </div>
         <button
           type="button"
@@ -172,7 +172,7 @@ export default function AddressSection({
       {listError && <ErrorBox>{listError}</ErrorBox>}
 
       {addresses.length === 0 ? (
-        <p className="text-sm text-textSecondary py-8 text-center">
+        <p className="text-sm text-muted py-8 text-center">
           Você ainda não tem endereços salvos. Adicione um para agilizar suas compras.
         </p>
       ) : (
@@ -185,7 +185,7 @@ export default function AddressSection({
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-semibold text-ink">
                     {[a.first_name, a.last_name].filter(Boolean).join(" ")}
-                    {a.phone && <span className="font-normal text-textSecondary"> | {a.phone}</span>}
+                    {a.phone && <span className="font-normal text-muted"> | {a.phone}</span>}
                   </p>
                   {a.is_default_shipping && (
                     <span className="text-xs font-semibold text-action border border-action rounded px-2 py-0.5">
@@ -193,16 +193,16 @@ export default function AddressSection({
                     </span>
                   )}
                   {a.address_name && (
-                    <span className="text-xs text-textSecondary border border-black/[.15] rounded px-2 py-0.5">
+                    <span className="text-xs text-muted border border-black/[.15] rounded px-2 py-0.5">
                       {a.address_name}
                     </span>
                   )}
                 </div>
-                <p className="text-textSecondary mt-1">
+                <p className="text-muted mt-1">
                   {a.address_1}
                   {a.address_2 ? ` - ${a.address_2}` : ""}
                 </p>
-                <p className="text-textSecondary">
+                <p className="text-muted">
                   {[bairro, a.city].filter(Boolean).join(", ")}
                   {a.province ? ` - ${a.province}` : ""} · CEP {maskCep(a.postal_code || "")}
                 </p>
@@ -372,7 +372,7 @@ function AddressForm({
         <Field id="end-referencia" label="Ponto de referência" optional value={f.reference} onChange={(v) => set({ reference: v })} />
         <fieldset>
           <legend className="text-sm font-semibold text-ink mb-1">
-            Salvar como <span className="font-normal text-textSecondary">(opcional)</span>
+            Salvar como <span className="font-normal text-muted">(opcional)</span>
           </legend>
           <div className="flex gap-5">
             {(["Residencial", "Comercial"] as const).map((k) => (

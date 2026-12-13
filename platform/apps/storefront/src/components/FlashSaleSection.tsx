@@ -4,6 +4,8 @@ import FlashSaleCountdown from "./FlashSaleCountdown"
 import { formatBRL } from "@/lib/medusa"
 import { discountPercent } from "@/lib/social-proof"
 import MaterialIcon from "./MaterialIcon"
+import NoPhoto from "./NoPhoto"
+import SmartImage from "./SmartImage"
 
 export default function FlashSaleSection({
   title,
@@ -19,7 +21,7 @@ export default function FlashSaleSection({
   return (
     <section className="w-full max-w-container mx-auto px-4 mt-4">
       <div className="flex items-center gap-3 mb-2">
-        <h2 className="text-brand font-bold text-lg flex items-center gap-1">
+        <h2 className="text-amber font-bold text-lg flex items-center gap-1">
           <MaterialIcon name="bolt" /> {title || "Ofertas Relâmpago"}
         </h2>
         <FlashSaleCountdown endsAt={endsAt} />
@@ -39,30 +41,27 @@ export default function FlashSaleSection({
             >
               <div className="aspect-square bg-canvas relative">
                 {product.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <SmartImage
                     src={product.thumbnail}
                     alt={product.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
+                    fill
+                    sizes="(max-width: 768px) 45vw, 160px"
+                    className="object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-textSecondary">
-                    <MaterialIcon name="hide_image" className="text-2xl" />
-                    <span className="text-[10px]">Sem foto</span>
-                  </div>
+                  <NoPhoto compact />
                 )}
               </div>
               <div className="p-2">
-                <p className="text-brand font-extrabold text-sm">{formatBRL(price)}</p>
+                <p className="text-action font-extrabold text-sm">{formatBRL(price)}</p>
                 {discount > 0 && (
-                  <p className="text-xs text-textSecondary">
+                  <p className="text-xs text-muted">
                     <span className="line-through">{formatBRL(original ?? price)}</span>{" "}
-                    <span className="text-brand font-bold">-{discount}%</span>
+                    <span className="text-action font-bold">-{discount}%</span>
                   </p>
                 )}
                 {stock !== undefined && stock > 0 && stock <= 10 && (
-                  <p className="text-[10px] text-textSecondary mt-0.5">Restam {stock}</p>
+                  <p className="text-xs text-muted mt-0.5">Restam {stock}</p>
                 )}
               </div>
             </Link>
