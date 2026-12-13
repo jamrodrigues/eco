@@ -22,6 +22,12 @@ export type CoinTransaction = {
 export type MyCoins = {
   coins_balance: number
   ledger: CoinTransaction[]
+  /** Regras do programa (ausente em backend antigo: a UI não mostra a regra). */
+  settings?: {
+    coins_per_real: number
+    max_redeem_per_order: number
+    expiration_days: number | null
+  }
 }
 
 /**

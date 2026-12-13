@@ -17,6 +17,7 @@ export type CustomerAddress = {
   country_code: string | null
   is_default_shipping: boolean
   is_default_billing: boolean
+  metadata?: Record<string, unknown> | null
 }
 
 export type AddressInput = {
@@ -32,6 +33,7 @@ export type AddressInput = {
   country_code: string
   is_default_shipping?: boolean
   is_default_billing?: boolean
+  metadata?: Record<string, unknown>
 }
 
 function authHeaders(token: string) {

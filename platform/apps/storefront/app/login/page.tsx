@@ -1,12 +1,29 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams, useRouter } from "next/navigation"
 import { brandConfig } from "@/config/brand.config"
-import SliderCaptcha from "@/components/SliderCaptcha"
+import AuthShell from "@/components/auth/AuthShell"
+import Field from "@/components/auth/Field"
+import ErrorBox from "@/components/auth/ErrorBox"
+import { primaryButton, touchLink } from "@/components/auth/styles"
 import { loginCustomer, registerCustomer } from "@/lib/auth"
+import { getMyCoins } from "@/lib/coins"
 import { friendlyError } from "@/lib/errors"
+import {
+  safeNext,
+  validatePassword,
+  passwordChecks,
+  looksLikeBot,
+  signupBonusFromLedger,
+  welcomeMessage,
+} from "@/lib/auth-form"
+
+type Mode = "password" | "register"
+type Errors = Record<string, string>
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function LoginPage() {
   return (
@@ -16,222 +33,364 @@ export default function LoginPage() {
   )
 }
 
+function useFieldFocus() {
+  const refs = useRef<Record<string, HTMLInputElement | null>>({})
+  const register = (name: string) => (el: HTMLInputElement | null) => {
+    refs.current[name] = el
+  }
+  const focusFirst = (errors: Errors, order: string[]) => {
+    const first = order.find((k) => errors[k])
+    if (first) refs.current[first]?.focus()
+  }
+  const focus = (name: string) => refs.current[name]?.focus()
+  return { register, focusFirst, focus }
+}
+
 function LoginForm() {
-  const [mode, setMode] = useState<"password" | "register">("password")
-  const [identifier, setIdentifier] = useState("")
-  const [password, setPassword] = useState("")
-  const [captchaOk, setCaptchaOk] = useState(false)
-  const [status, setStatus] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-
-  const [regFirstName, setRegFirstName] = useState("")
-  const [regLastName, setRegLastName] = useState("")
-  const [regEmail, setRegEmail] = useState("")
-  const [regPhone, setRegPhone] = useState("")
-  const [regPassword, setRegPassword] = useState("")
-  const [privacyAccepted, setPrivacyAccepted] = useState(false)
-  const [marketingConsent, setMarketingConsent] = useState(false)
-
+  const [mode, setMode] = useState<Mode>("password")
   const searchParams = useSearchParams()
+  const next = safeNext(searchParams.get("next"))
+  const [welcome, setWelcome] = useState<string | null>(null)
   const router = useRouter()
-  const next = searchParams.get("next") || "/"
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!captchaOk) {
-      setStatus("Complete a verificação de segurança antes de continuar.")
-      return
-    }
-    setSubmitting(true)
-    setStatus(null)
-    try {
-      await loginCustomer(identifier, password)
-      router.push(next)
-    } catch (err) {
-      setStatus(friendlyError(err, "Não foi possível entrar. Tente novamente."))
-    } finally {
-      setSubmitting(false)
-    }
+  // A aba "Cadastrar-se" é a mesma rota: o título acompanha o modo.
+  useEffect(() => {
+    document.title = `${mode === "register" ? "Criar conta" : "Entrar"} — ${brandConfig.storeName}`
+  }, [mode])
+
+  useEffect(() => {
+    if (!welcome) return
+    const t = setTimeout(() => router.push(next), 3500)
+    return () => clearTimeout(t)
+  }, [welcome, next, router])
+
+  if (welcome) {
+    return (
+      <AuthShell>
+        <div role="status" className="text-center py-4">
+          <h1 className="font-bold text-lg text-ink mb-2">{welcome}</h1>
+          <p className="text-sm text-textSecondary mb-4">Você já está logado. Boas compras!</p>
+          <button type="button" onClick={() => router.push(next)} className={primaryButton}>
+            Continuar
+          </button>
+        </div>
+      </AuthShell>
+    )
   }
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const tab = (m: Mode) =>
+    `flex-1 min-h-12 text-sm font-semibold border-b-2 ${
+      mode === m ? "text-link border-link" : "text-textSecondary border-transparent"
+    }`
+
+  return (
+    <AuthShell>
+      <h1 className="sr-only">{mode === "register" ? "Criar conta" : "Entrar"}</h1>
+      <div role="tablist" aria-label="Entrar ou cadastrar" className="flex mb-4 border-b border-black/[.09]">
+        <button
+          type="button"
+          role="tab"
+          id="tab-entrar"
+          aria-selected={mode === "password"}
+          aria-controls="painel-auth"
+          onClick={() => setMode("password")}
+          className={tab("password")}
+        >
+          Entrar com senha
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-cadastro"
+          aria-selected={mode === "register"}
+          aria-controls="painel-auth"
+          onClick={() => setMode("register")}
+          className={tab("register")}
+        >
+          Cadastrar-se
+        </button>
+      </div>
+      <div id="painel-auth" role="tabpanel" aria-labelledby={mode === "register" ? "tab-cadastro" : "tab-entrar"}>
+        {mode === "register" ? (
+          <RegisterPanel onDone={setWelcome} />
+        ) : (
+          <LoginPanel next={next} />
+        )}
+      </div>
+    </AuthShell>
+  )
+}
+
+function LoginPanel({ next }: { next: string }) {
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const { register, focusFirst, focus } = useFieldFocus()
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!captchaOk) {
-      setStatus("Complete a verificação de segurança antes de continuar.")
-      return
-    }
-    if (!privacyAccepted) {
-      setStatus("É necessário aceitar a Política de Privacidade para criar sua conta.")
+    const errs: Errors = {}
+    if (!email.trim()) errs.email = "Informe seu e-mail."
+    else if (!EMAIL_RE.test(email.trim())) errs.email = "Digite um e-mail válido, como nome@email.com."
+    if (!password) errs.password = "Informe sua senha."
+    setErrors(errs)
+    setFormError(null)
+    if (Object.keys(errs).length) {
+      focusFirst(errs, ["email", "password"])
       return
     }
     setSubmitting(true)
-    setStatus(null)
     try {
-      await registerCustomer({
-        email: regEmail,
-        password: regPassword,
-        first_name: regFirstName,
-        last_name: regLastName,
-        phone: regPhone,
-        privacy_accepted: privacyAccepted,
-        marketing_consent: marketingConsent,
-      })
+      await loginCustomer(email.trim(), password)
       router.push(next)
     } catch (err) {
-      setStatus(friendlyError(err, "Não foi possível criar sua conta. Tente novamente."))
+      setFormError(friendlyError(err, "Não foi possível entrar. Tente novamente."))
+      focus("password")
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row">
-      <div className="hidden md:flex md:w-1/2 bg-header-gradient text-white items-center justify-center p-12">
-        <div className="max-w-sm">
-          <h1 className="text-3xl font-extrabold mb-3">{brandConfig.storeName}</h1>
-          <p className="text-lg opacity-90">{brandConfig.storeTagline}</p>
-        </div>
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {formError && <ErrorBox>{formError}</ErrorBox>}
+      <Field
+        id="login-email"
+        label="E-mail"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        autoComplete="username"
+        inputMode="email"
+        error={errors.email}
+        inputRef={register("email")}
+      />
+      <Field
+        id="login-senha"
+        label="Senha"
+        type="password"
+        value={password}
+        onChange={setPassword}
+        autoComplete="current-password"
+        error={errors.password}
+        inputRef={register("password")}
+      />
+      <button type="submit" disabled={submitting} aria-busy={submitting} className={primaryButton}>
+        {submitting ? "Entrando..." : "Entrar"}
+      </button>
+      <div className="text-center">
+        <Link href="/esqueci-senha" className={touchLink}>
+          Esqueci minha senha
+        </Link>
       </div>
-
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-surface border border-black/[.09] rounded p-6">
-          <div className="flex mb-4 border-b border-black/[.09]">
-            <button
-              onClick={() => setMode("password")}
-              className={`flex-1 pb-2 text-sm font-semibold ${
-                mode === "password" ? "text-brand border-b-2 border-brand" : "text-textSecondary"
-              }`}
-            >
-              Entrar com senha
-            </button>
-            <button
-              onClick={() => setMode("register")}
-              className={`flex-1 pb-2 text-sm font-semibold ${
-                mode === "register" ? "text-brand border-b-2 border-brand" : "text-textSecondary"
-              }`}
-            >
-              Cadastrar-se
-            </button>
-          </div>
-
-          {mode === "register" ? (
-            <form onSubmit={handleRegister} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  placeholder="Nome"
-                  value={regFirstName}
-                  onChange={(e) => setRegFirstName(e.target.value)}
-                  className="border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Sobrenome"
-                  value={regLastName}
-                  onChange={(e) => setRegLastName(e.target.value)}
-                  className="border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                  required
-                />
-              </div>
-              <input
-                type="email"
-                placeholder="E-mail"
-                value={regEmail}
-                onChange={(e) => setRegEmail(e.target.value)}
-                className="w-full border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                required
-              />
-              <input
-                type="tel"
-                placeholder="Telefone (opcional)"
-                value={regPhone}
-                onChange={(e) => setRegPhone(e.target.value)}
-                className="w-full border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-              />
-              <input
-                type="password"
-                placeholder="Senha"
-                value={regPassword}
-                onChange={(e) => setRegPassword(e.target.value)}
-                className="w-full border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                required
-                minLength={8}
-              />
-
-              <label className="flex items-start gap-2 text-xs text-textSecondary">
-                <input
-                  type="checkbox"
-                  checked={privacyAccepted}
-                  onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                  className="mt-0.5"
-                  required
-                />
-                <span>
-                  Li e aceito a{" "}
-                  <Link href="/institucional/privacidade" target="_blank" className="text-brand underline">
-                    Política de Privacidade
-                  </Link>
-                  . *
-                </span>
-              </label>
-              <label className="flex items-start gap-2 text-xs text-textSecondary">
-                <input
-                  type="checkbox"
-                  checked={marketingConsent}
-                  onChange={(e) => setMarketingConsent(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>Quero receber ofertas e novidades por e-mail (opcional).</span>
-              </label>
-
-              <SliderCaptcha onVerified={setCaptchaOk} />
-              {status && <p className="text-xs text-badgeOfficial">{status}</p>}
-              <button
-                type="submit"
-                disabled={submitting || !privacyAccepted}
-                className="w-full bg-brand text-white font-semibold py-2 rounded disabled:opacity-60"
-              >
-                {submitting ? "Criando conta..." : "Criar Conta"}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <input
-                type="text"
-                placeholder="Telefone / E-mail / Usuário"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="w-full border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                required
-              />
-              <input
-                type="password"
-                placeholder="Senha"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                required
-              />
-              <SliderCaptcha onVerified={setCaptchaOk} />
-              {status && <p className="text-xs text-badgeOfficial">{status}</p>}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full bg-brand text-white font-semibold py-2 rounded disabled:opacity-60"
-              >
-                {submitting ? "Entrando..." : "Entrar"}
-              </button>
-              <Link
-                href="/esqueci-senha"
-                className="block text-center text-xs text-textSecondary hover:text-brand"
-              >
-                Esqueci minha senha
-              </Link>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+    </form>
   )
+}
+
+function RegisterPanel({ onDone }: { onDone: (msg: string) => void }) {
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  const [password, setPassword] = useState("")
+  const [privacy, setPrivacy] = useState(false)
+  const [marketing, setMarketing] = useState(false)
+  const [honeypot, setHoneypot] = useState("")
+  const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const mountedAt = useRef(0)
+  const { register, focusFirst } = useFieldFocus()
+
+  useEffect(() => {
+    mountedAt.current = Date.now()
+  }, [])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setFormError(null)
+
+    // Proteção invisível (só no cliente: o cadastro usa as rotas nativas do Medusa).
+    if (looksLikeBot({ honeypot, mountedAt: mountedAt.current, now: Date.now() })) {
+      setFormError("Não foi possível criar a conta agora. Aguarde alguns segundos e tente de novo.")
+      return
+    }
+
+    const errs: Errors = {}
+    if (!firstName.trim()) errs.firstName = "Informe seu nome."
+    if (!lastName.trim()) errs.lastName = "Informe seu sobrenome."
+    if (!email.trim()) errs.email = "Informe seu e-mail."
+    else if (!EMAIL_RE.test(email.trim())) errs.email = "Digite um e-mail válido, como nome@email.com."
+    const pwErr = validatePassword(password)
+    if (pwErr) errs.password = pwErr
+    if (!privacy) errs.privacy = "Aceite a Política de Privacidade para criar sua conta."
+    setErrors(errs)
+    if (Object.keys(errs).length) {
+      focusFirst(errs, ["firstName", "lastName", "email", "password", "privacy"])
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const token = await registerCustomer({
+        email: email.trim(),
+        password,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone,
+        privacy_accepted: privacy,
+        marketing_consent: marketing,
+      })
+      onDone(welcomeMessage(await fetchSignupBonus(token)))
+    } catch (err) {
+      setFormError(friendlyError(err, "Não foi possível criar sua conta. Tente novamente."))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const checks = passwordChecks(password)
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {formError && <ErrorBox>{formError}</ErrorBox>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field
+          id="reg-nome"
+          label="Nome"
+          value={firstName}
+          onChange={setFirstName}
+          autoComplete="given-name"
+          error={errors.firstName}
+          inputRef={register("firstName")}
+        />
+        <Field
+          id="reg-sobrenome"
+          label="Sobrenome"
+          value={lastName}
+          onChange={setLastName}
+          autoComplete="family-name"
+          error={errors.lastName}
+          inputRef={register("lastName")}
+        />
+      </div>
+      <Field
+        id="reg-email"
+        label="E-mail"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        autoComplete="email"
+        inputMode="email"
+        error={errors.email}
+        inputRef={register("email")}
+      />
+      <Field
+        id="reg-telefone"
+        label="Telefone"
+        type="tel"
+        value={phone}
+        onChange={setPhone}
+        autoComplete="tel"
+        inputMode="tel"
+        optional
+      />
+      <Field
+        id="reg-senha"
+        label="Senha"
+        type="password"
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+        error={errors.password}
+        inputRef={register("password")}
+        hint={
+          <ul>
+            {checks.map((c) => (
+              <li key={c.id} className={c.ok ? "text-ink font-semibold" : undefined}>
+                <span aria-hidden="true">{c.ok ? "✓ " : "• "}</span>
+                {c.label}
+                <span className="sr-only">{c.ok ? " (atendido)" : " (pendente)"}</span>
+              </li>
+            ))}
+          </ul>
+        }
+      />
+
+      {/* Honeypot: fora da tela, ignorado por leitores de tela e teclado. */}
+      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
+        <label htmlFor="reg-site">Não preencha este campo</label>
+        <input
+          id="reg-site"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+        />
+      </div>
+
+      <div>
+        <label className="flex items-start gap-3 text-sm text-ink min-h-11 cursor-pointer">
+          <input
+            ref={register("privacy")}
+            type="checkbox"
+            checked={privacy}
+            onChange={(e) => setPrivacy(e.target.checked)}
+            aria-invalid={errors.privacy ? true : undefined}
+            aria-describedby={errors.privacy ? "reg-privacidade-erro" : undefined}
+            className="mt-0.5 h-6 w-6 shrink-0 accent-action"
+          />
+          <span className="pt-0.5">
+            Li e aceito a{" "}
+            <Link href="/institucional/privacidade" target="_blank" className="text-link underline font-semibold">
+              Política de Privacidade
+            </Link>
+            .
+          </span>
+        </label>
+        {errors.privacy && (
+          <p id="reg-privacidade-erro" className="text-sm text-danger mt-1">
+            {errors.privacy}
+          </p>
+        )}
+      </div>
+      <label className="flex items-start gap-3 text-sm text-ink min-h-11 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={marketing}
+          onChange={(e) => setMarketing(e.target.checked)}
+          className="mt-0.5 h-6 w-6 shrink-0 accent-action"
+        />
+        <span className="pt-0.5">Quero receber ofertas e novidades por e-mail (opcional).</span>
+      </label>
+
+      <button type="submit" disabled={submitting} aria-busy={submitting} className={primaryButton}>
+        {submitting ? "Criando conta..." : "Criar conta"}
+      </button>
+    </form>
+  )
+}
+
+/**
+ * Bônus real do cadastro: o backend credita as moedas num subscriber
+ * assíncrono, então consulta o extrato algumas vezes. Sem resposta, a
+ * mensagem sai sem número (nunca inventa).
+ */
+async function fetchSignupBonus(token: string): Promise<number | null> {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const { ledger } = await getMyCoins(token)
+      const bonus = signupBonusFromLedger(ledger)
+      if (bonus) return bonus
+    } catch {
+      return null
+    }
+    await new Promise((r) => setTimeout(r, 700))
+  }
+  return null
 }

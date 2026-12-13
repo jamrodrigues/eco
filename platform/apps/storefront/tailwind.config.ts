@@ -29,6 +29,14 @@ const config: Config = {
         surface: "#FFFFFF",
         textPrimary: "#222222",
         textSecondary: "#757575",
+        // Tokens semanticos de formulario/acao (acessiveis, contraste AA).
+        // #FF5A1F (brand) fica so para superficie/gradiente.
+        action: { DEFAULT: "#D43A00", hover: "#8B3021" },
+        link: "#B03E25",
+        danger: { DEFAULT: "#A04037", bg: "#FFEDEA" },
+        ink: "#1D1614",
+        placeholder: "#76706E",
+        fieldBorder: "#A9A3A1",
       },
       maxWidth: {
         container: "1200px",

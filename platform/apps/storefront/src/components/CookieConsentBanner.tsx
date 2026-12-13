@@ -5,6 +5,8 @@ import Link from "next/link"
 
 const STORAGE_KEY = "cookie_consent"
 
+export const OPEN_COOKIE_BANNER_EVENT = "vruum:open-cookie-banner"
+
 type Consent = {
   essential: true
   analytics: boolean
@@ -48,6 +50,15 @@ export default function CookieConsentBanner() {
     // por isso o efeito em vez de computar no render — SSR não tem acesso.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisible(!readConsent())
+    // Permite reabrir as preferências (ex.: /conta -> Privacidade).
+    const reopen = () => {
+      const c = readConsent()
+      setAnalyticsChecked(!!c?.analytics)
+      setExpanded(true)
+      setVisible(true)
+    }
+    window.addEventListener(OPEN_COOKIE_BANNER_EVENT, reopen)
+    return () => window.removeEventListener(OPEN_COOKIE_BANNER_EVENT, reopen)
   }, [])
 
   if (!visible) return null

@@ -41,6 +41,7 @@ type SavedAddressLike = {
   province: string | null
   postal_code: string | null
   country_code: string | null
+  metadata?: Record<string, unknown> | null
 }
 
 /** Endereço salvo do cliente (padrão de entrega, ou o primeiro) → campos do checkout. */
@@ -52,6 +53,9 @@ export function addressFromSaved(saved: SavedAddressLike[]): Partial<CheckoutAdd
     last_name: pick.last_name ?? "",
     phone: pick.phone ?? "",
     address_1: pick.address_1 ?? "",
+    // O painel (/conta) guarda o bairro em metadata.neighborhood.
+    neighborhood:
+      typeof pick.metadata?.neighborhood === "string" ? pick.metadata.neighborhood : "",
     city: pick.city ?? "",
     province: normalizeUf(pick.province ?? ""),
     postal_code: pick.postal_code ?? "",

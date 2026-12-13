@@ -1,81 +1,81 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
-import { brandConfig } from "@/config/brand.config"
+import AuthShell from "@/components/auth/AuthShell"
+import Field from "@/components/auth/Field"
+import { primaryButton, touchLink } from "@/components/auth/styles"
 import { requestPasswordReset } from "@/lib/auth"
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function EsqueciSenhaPage() {
   const [email, setEmail] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const emailRef = useRef<HTMLInputElement | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!EMAIL_RE.test(email.trim())) {
+      setError(email.trim() ? "Digite um e-mail válido, como nome@email.com." : "Informe seu e-mail.")
+      emailRef.current?.focus()
+      return
+    }
     setSubmitting(true)
     setError(null)
     try {
-      await requestPasswordReset(email)
-      setSent(true)
+      await requestPasswordReset(email.trim())
     } catch {
       // Não revela se o e-mail existe ou não — mesma mensagem sempre.
-      setSent(true)
     } finally {
+      setSent(true)
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row">
-      <div className="hidden md:flex md:w-1/2 bg-header-gradient text-white items-center justify-center p-12">
-        <div className="max-w-sm">
-          <h1 className="text-3xl font-extrabold mb-3">{brandConfig.storeName}</h1>
-          <p className="text-lg opacity-90">{brandConfig.storeTagline}</p>
+    <AuthShell>
+      <h1 className="font-bold text-lg text-ink mb-1">Esqueci minha senha</h1>
+      {sent ? (
+        <div role="status">
+          <p className="text-sm text-ink mt-3">
+            Se esse e-mail tiver uma conta, enviamos um link para redefinir a senha. Confira sua
+            caixa de entrada e também a caixa de spam.
+          </p>
+          <div className="text-center mt-4">
+            <Link href="/login" className={touchLink}>
+              Voltar para o login
+            </Link>
+          </div>
         </div>
-      </div>
-
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-surface border border-black/[.09] rounded p-6">
-          <h2 className="font-bold text-lg mb-1">Esqueci minha senha</h2>
-          {sent ? (
-            <>
-              <p className="text-sm text-textSecondary mt-3">
-                Se esse e-mail tiver uma conta, enviamos um link pra redefinir a senha.
-                Confira sua caixa de entrada.
-              </p>
-              <Link href="/login" className="block text-center text-brand text-sm mt-4">
-                Voltar para o login
-              </Link>
-            </>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3 mt-3">
-              <p className="text-sm text-textSecondary">
-                Informe seu e-mail de cadastro.
-              </p>
-              <input
-                type="email"
-                placeholder="E-mail"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-black/[.15] rounded px-3 py-2 text-sm outline-none focus:border-brand"
-                required
-              />
-              {error && <p className="text-xs text-badgeOfficial">{error}</p>}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full bg-brand text-white font-semibold py-2 rounded disabled:opacity-60"
-              >
-                {submitting ? "Enviando..." : "Enviar link de redefinição"}
-              </button>
-              <Link href="/login" className="block text-center text-xs text-textSecondary hover:text-brand">
-                Voltar para o login
-              </Link>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 mt-3">
+          <p className="text-sm text-textSecondary">Informe o e-mail do seu cadastro.</p>
+          <Field
+            id="esq-email"
+            label="E-mail"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            autoComplete="email"
+            inputMode="email"
+            error={error}
+            inputRef={(el) => {
+              emailRef.current = el
+            }}
+          />
+          <button type="submit" disabled={submitting} aria-busy={submitting} className={primaryButton}>
+            {submitting ? "Enviando..." : "Enviar link de redefinição"}
+          </button>
+          <div className="text-center">
+            <Link href="/login" className={touchLink}>
+              Voltar para o login
+            </Link>
+          </div>
+        </form>
+      )}
+    </AuthShell>
   )
 }

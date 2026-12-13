@@ -69,3 +69,9 @@ test("retirada na loja não exige endereço de entrega, mas mantém contato e CP
   assert.equal(e.postal_code, undefined)
   assert.equal(e.address_1, undefined)
 })
+
+test("bairro do endereço salvo (metadata.neighborhood) chega ao checkout", () => {
+  const saved = { id: "a", is_default_shipping: true, first_name: "Ana", last_name: "S", phone: "82999990000", address_1: "Rua A, 1", address_2: null, city: "Maceió", province: "AL", postal_code: "57120-000", country_code: "br", metadata: { neighborhood: "Centro" } }
+  assert.equal(addressFromSaved([saved])?.neighborhood, "Centro")
+  assert.equal(addressFromSaved([{ ...saved, metadata: null }])?.neighborhood, "")
+})
