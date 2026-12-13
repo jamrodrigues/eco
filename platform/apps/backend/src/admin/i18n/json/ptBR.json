@@ -1,0 +1,15 @@
+{
+  "login": {
+    "title": "Painel Vruumoto",
+    "hint": "Entre para gerenciar produtos, banners e pedidos"
+  },
+  "invite": {
+    "title": "Painel Vruumoto"
+  },
+  "actions": {
+    "continueWithEmail": "Entrar"
+  },
+  "fields": {
+    "email": "E-mail"
+  }
+}
