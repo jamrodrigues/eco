@@ -7,6 +7,9 @@ import {
   buildAddress1,
   parseAddress1,
   orderMatchesTab,
+  paymentStatusLabel,
+  coinsBalanceView,
+  isPixSimulationEnabled,
   coinsToBRL,
   filterLedger,
   nextExpiration,
@@ -91,4 +94,41 @@ test("metadata do perfil manda \"\" para apagar (merge do Medusa)", () => {
   assert.equal(m.birth_date, "")
   assert.equal(m.outro, 1)
   assert.equal(buildProfileMetadata(null, { gender: "outros", birth_date: "" }).gender, "outros")
+})
+
+test("Pix não pago (authorized) aparece como Aguardando pagamento, nunca como autorizado", () => {
+  const o = (status: string, payment_status: string) => ({ status, payment_status })
+  assert.equal(paymentStatusLabel(o("pending", "authorized")), "Aguardando pagamento")
+  assert.equal(paymentStatusLabel(o("pending", "partially_authorized")), "Aguardando pagamento")
+  assert.equal(paymentStatusLabel(o("pending", "not_paid")), "Aguardando pagamento")
+  assert.equal(paymentStatusLabel(o("pending", "awaiting")), "Aguardando pagamento")
+  assert.equal(orderMatchesTab(o("pending", "authorized"), "awaiting"), true)
+  assert.equal(orderMatchesTab(o("pending", "authorized"), "paid"), false)
+})
+
+test("rótulos de pagamento cobrem todos os payment_status do Medusa", () => {
+  const o = (payment_status: string) => ({ status: "pending", payment_status })
+  assert.equal(paymentStatusLabel(o("captured")), "Pago")
+  assert.equal(paymentStatusLabel(o("partially_captured")), "Parcialmente pago")
+  assert.equal(paymentStatusLabel(o("partially_refunded")), "Parcialmente reembolsado")
+  assert.equal(paymentStatusLabel(o("refunded")), "Reembolsado")
+  assert.equal(paymentStatusLabel(o("canceled")), "Cancelado")
+  assert.equal(paymentStatusLabel(o("requires_action")), "Ação necessária")
+  assert.equal(paymentStatusLabel(o("algo_novo")), "Status do pagamento indisponível")
+  assert.equal(paymentStatusLabel({ status: "canceled", payment_status: "captured" }), "Cancelado")
+})
+
+test("saldo de moedas negativo: mostra 0 e sinaliza a dívida", () => {
+  assert.deepEqual(coinsBalanceView(120), { shown: 120, owes: false })
+  assert.deepEqual(coinsBalanceView(0), { shown: 0, owes: false })
+  assert.deepEqual(coinsBalanceView(-240), { shown: 0, owes: true })
+})
+
+test("simulação de Pix: fechada por padrão", () => {
+  assert.equal(isPixSimulationEnabled({}), false)
+  assert.equal(isPixSimulationEnabled({ NODE_ENV: "production" }), false)
+  assert.equal(isPixSimulationEnabled({ NODE_ENV: "test" }), false)
+  assert.equal(isPixSimulationEnabled({ NODE_ENV: "development" }), true)
+  assert.equal(isPixSimulationEnabled({ NODE_ENV: "production", NEXT_PUBLIC_ALLOW_PIX_SIMULATION: "true" }), true)
+  assert.equal(isPixSimulationEnabled({ NODE_ENV: "production", NEXT_PUBLIC_ALLOW_PIX_SIMULATION: "1" }), false)
 })

@@ -9,6 +9,14 @@ import Toast from "@/components/Toast"
 import { formatBRL, BACKEND_URL } from "@/lib/medusa"
 import { simulatePixPayment, type PixSessionData } from "@/lib/cart"
 import MaterialIcon from "@/components/MaterialIcon"
+import { isPixSimulationEnabled } from "@/lib/account"
+
+// Botao de teste so em development (ou demo com NEXT_PUBLIC_ALLOW_PIX_SIMULATION=true,
+// o backend exige ALLOW_PIX_SIMULATION=true: em producao a rota responde 404 sem isso).
+const SIMULATION_ENABLED = isPixSimulationEnabled({
+  NODE_ENV: process.env.NODE_ENV,
+  NEXT_PUBLIC_ALLOW_PIX_SIMULATION: process.env.NEXT_PUBLIC_ALLOW_PIX_SIMULATION,
+})
 
 function useCountdown(expiresAt: string | null) {
   const [remaining, setRemaining] = useState("")
@@ -136,12 +144,14 @@ export default function OrderSuccessPage() {
                 </button>
               </div>
             </div>
-            <button
-              onClick={handleSimulate}
-              className="w-full mt-4 border border-dashed border-action text-link text-sm py-2 rounded"
-            >
-              Simular Confirmação de Pagamento
-            </button>
+            {SIMULATION_ENABLED && (
+              <button
+                onClick={handleSimulate}
+                className="w-full mt-4 border border-dashed border-action text-link text-sm py-2 rounded"
+              >
+                Simular Confirmação de Pagamento
+              </button>
+            )}
           </div>
         )}
 

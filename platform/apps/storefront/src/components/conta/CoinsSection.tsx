@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import MaterialIcon from "@/components/MaterialIcon"
 import type { CoinTransaction, MyCoins } from "@/lib/coins"
-import { coinsToBRL, filterLedger, nextExpiration } from "@/lib/account"
+import { coinsBalanceView, coinsToBRL, filterLedger, nextExpiration } from "@/lib/account"
 
 const COIN_TYPE_LABEL: Record<CoinTransaction["type"], string> = {
   purchase_cashback: "Cashback de compra",
@@ -31,6 +31,7 @@ export default function CoinsSection({ coins }: { coins: MyCoins }) {
   const rows = filterLedger(coins.ledger, kind)
   const s = coins.settings
   const expires = nextExpiration(coins.ledger)
+  const balance = coinsBalanceView(coins.coins_balance)
 
   return (
     <div>
@@ -38,10 +39,15 @@ export default function CoinsSection({ coins }: { coins: MyCoins }) {
       <div className="bg-canvas border border-black/[.12] rounded p-4 mb-3 flex flex-wrap items-center gap-3">
         <MaterialIcon name="monetization_on" className="text-3xl leading-none" />
         <div className="min-w-0">
-          <p className="text-xl font-bold text-ink">{coins.coins_balance} moedas disponíveis</p>
+          <p className="text-xl font-bold text-ink">{balance.shown} moedas disponíveis</p>
+          {balance.owes && (
+            <p className="text-sm text-muted">
+              Moedas estornadas de um pedido cancelado serão descontadas dos próximos ganhos.
+            </p>
+          )}
           {s && s.coins_per_real > 0 && (
             <p className="text-sm text-muted">
-              equivalem a {brl(coinsToBRL(coins.coins_balance, s.coins_per_real))}
+              equivalem a {brl(coinsToBRL(balance.shown, s.coins_per_real))}
             </p>
           )}
           {expires && <p className="text-sm text-muted">Próxima expiração: {fmtDate(expires)}</p>}

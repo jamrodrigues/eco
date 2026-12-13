@@ -6,20 +6,7 @@ import MaterialIcon from "@/components/MaterialIcon"
 import NoPhoto from "@/components/NoPhoto"
 import SmartImage from "@/components/SmartImage"
 import type { MyOrder } from "@/lib/orders"
-import { ORDER_TABS, orderMatchesTab, type OrderTabKey } from "@/lib/account"
-
-const PAYMENT_STATUS_LABEL: Record<string, string> = {
-  not_paid: "Aguardando pagamento",
-  awaiting: "Aguardando pagamento",
-  authorized: "Pagamento autorizado",
-  partially_authorized: "Pagamento parcialmente autorizado",
-  captured: "Pago",
-  partially_captured: "Parcialmente pago",
-  partially_refunded: "Parcialmente reembolsado",
-  refunded: "Reembolsado",
-  canceled: "Cancelado",
-  requires_action: "Ação necessária",
-}
+import { ORDER_TABS, orderMatchesTab, paymentStatusLabel, type OrderTabKey } from "@/lib/account"
 
 const formatBRL = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -78,7 +65,7 @@ export default function OrdersSection({ orders }: { orders: MyOrder[] }) {
               <div className="text-right">
                 <p className="font-semibold">{formatBRL(order.total)}</p>
                 <p className="text-muted text-xs">
-                  {PAYMENT_STATUS_LABEL[order.payment_status] || order.payment_status}
+                  {paymentStatusLabel(order)}
                 </p>
               </div>
             </div>

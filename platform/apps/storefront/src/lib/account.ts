@@ -59,6 +59,27 @@ export const ORDER_TABS = [
 
 export type OrderTabKey = (typeof ORDER_TABS)[number]["key"]
 
+const PAYMENT_LABELS: Record<string, string> = {
+  not_paid: "Aguardando pagamento",
+  awaiting: "Aguardando pagamento",
+  // Pix e boleto "autorizam" na hora e so viram "captured" quando o pagamento cai:
+  // authorized = ainda nao pago. Cartao ja nasce captured.
+  authorized: "Aguardando pagamento",
+  partially_authorized: "Aguardando pagamento",
+  captured: "Pago",
+  partially_captured: "Parcialmente pago",
+  partially_refunded: "Parcialmente reembolsado",
+  refunded: "Reembolsado",
+  canceled: "Cancelado",
+  requires_action: "Ação necessária",
+}
+
+/** Rotulo pt-BR do pagamento do pedido (pedido cancelado mostra Cancelado). */
+export function paymentStatusLabel(order: { status: string; payment_status: string }): string {
+  if (order.status === "canceled") return "Cancelado"
+  return PAYMENT_LABELS[order.payment_status] ?? "Status do pagamento indisponível"
+}
+
 /** Só os status que o backend expõe em /store/orders (status e payment_status). */
 export function orderMatchesTab(
   order: { status: string; payment_status: string },
@@ -67,7 +88,7 @@ export function orderMatchesTab(
   const p = order.payment_status
   switch (tab) {
     case "awaiting":
-      return p === "not_paid" || p === "awaiting"
+      return p === "not_paid" || p === "awaiting" || p === "authorized" || p === "partially_authorized"
     case "paid":
       return p === "captured" || p === "partially_captured"
     case "refunded":
@@ -126,4 +147,17 @@ export function buildProfileMetadata(
   form: { gender: string; birth_date: string }
 ): Record<string, unknown> {
   return { ...(existing || {}), gender: form.gender || "", birth_date: form.birth_date || "" }
+}
+
+/** O razao pode ficar negativo (estorno de cashback ja gasto): a tela mostra 0 e avisa. */
+export function coinsBalanceView(balance: number): { shown: number; owes: boolean } {
+  return balance < 0 ? { shown: 0, owes: true } : { shown: balance, owes: false }
+}
+
+/** Botao de simular Pix: so em desenvolvimento ou com liberacao explicita (demo). */
+export function isPixSimulationEnabled(env: {
+  NODE_ENV?: string
+  NEXT_PUBLIC_ALLOW_PIX_SIMULATION?: string
+}): boolean {
+  return env.NODE_ENV === "development" || env.NEXT_PUBLIC_ALLOW_PIX_SIMULATION === "true"
 }
