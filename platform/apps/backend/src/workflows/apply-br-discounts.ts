@@ -12,7 +12,7 @@ import {
   applyCoinsForCart,
 } from "../modules/store-coins/ledger"
 import {
-  computeBrPricing,
+  computeBrPricingMajor,
   assertCartOpen,
   assertCoinsAccess,
   brCreditLines,
@@ -80,6 +80,8 @@ async function run(
   // Promotion nativa aplicada — testado via medusa exec que o module
   // service popula esses campos corretamente, não só a Store API.
   // item.unit_price continua cru (não usar para total).
+  // O Medusa devolve REAIS; computeBrPricingMajor converte para centavos,
+  // calcula e devolve o breakdown em reais.
   const itemTotal = Number(cart.item_total)
   const itemSubtotal = Number(cart.item_subtotal)
   const shippingTotal = Number(cart.shipping_total)
@@ -106,11 +108,11 @@ async function run(
   }
   const coinsDiscount = cart.customer_id ? Math.max(0, coinsToCents(actualRedeemed, settings)) : 0
 
-  const breakdown = computeBrPricing({
+  const { total_discount: totalDiscount, ...breakdown } = computeBrPricingMajor({
     itemTotal,
     itemSubtotal,
     shippingTotal,
-    coinsDiscount,
+    coinsDiscountMinor: coinsDiscount,
     pixSelected: input.is_pix_selected === true,
   })
 
@@ -128,7 +130,6 @@ async function run(
 
   // Promoção nativa já está embutida em cart.item_total; a credit line
   // cobre só o que o Medusa não sabe (moedas e Pix).
-  const totalDiscount = breakdown.coins_discount + breakdown.pix_discount
 
   let newCreditLineIds: string[] = []
   if (totalDiscount > 0) {

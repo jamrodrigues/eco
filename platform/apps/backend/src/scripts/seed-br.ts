@@ -17,6 +17,7 @@ import {
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { markPriceUnitMajor } from "../lib/price-unit"
 import { FRANCHISE_HYPERLOCAL_MODULE } from "../modules/franchise-hyperlocal"
 
 /**
@@ -69,6 +70,8 @@ export default async function seedBr({
     fields: ["id", "supported_currencies.currency_code", "supported_currencies.is_default"],
   })
   const store = storeRows[0]
+  // Seeds ja gravam precos em reais: marca a loja (o complete recusa sem isso).
+  await markPriceUnitMajor(storeModuleService)
   const existingCurrencies = (store.supported_currencies || []).map(
     (c: any) => c.currency_code
   )
@@ -157,7 +160,7 @@ export default async function seedBr({
           description: "Entrega em 3 a 7 dias úteis.",
           code: "standard_br",
         },
-        prices: [{ region_id: region.id, amount: 1490 }],
+        prices: [{ region_id: region.id, amount: 14.9 }],
         rules: [
           { attribute: "enabled_in_store", value: "true", operator: "eq" },
           { attribute: "is_return", value: "false", operator: "eq" },
@@ -174,7 +177,7 @@ export default async function seedBr({
           description: "Motoboy local, mesma cidade de um Stock Location ativo.",
           code: "express_hyperlocal_br",
         },
-        prices: [{ region_id: region.id, amount: 990 }],
+        prices: [{ region_id: region.id, amount: 9.9 }],
         rules: [
           { attribute: "enabled_in_store", value: "true", operator: "eq" },
           { attribute: "is_return", value: "false", operator: "eq" },
@@ -254,7 +257,7 @@ export default async function seedBr({
       title: `${cor} / ${tamanho}`,
       sku: `VESTIDO-MIDI-LOVITO-${cor.slice(0, 3).toUpperCase()}-${tamanho}`,
       options: { Cor: cor, Tamanho: tamanho },
-      prices: [{ amount: 5394, currency_code: "brl" }],
+      prices: [{ amount: 53.94, currency_code: "brl" }],
     }))
   )
 
@@ -288,7 +291,7 @@ export default async function seedBr({
           title: "Blusa Cropped Canelada Manga Longa Feminina",
           handle: "blusa-cropped-canelada-manga-longa",
           category_id: catId("Moda Feminina"),
-          priceCents: 3990,
+          priceReais: 39.9,
           sku: "BLUSA-CROPPED-CANELADA",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -297,7 +300,7 @@ export default async function seedBr({
           title: "Camiseta Básica Algodão Premium Masculina",
           handle: "camiseta-basica-algodao-premium",
           category_id: catId("Moda Masculina"),
-          priceCents: 2990,
+          priceReais: 29.9,
           sku: "CAMISETA-BASICA-ALGODAO",
           channelIds: [ecommerceChannel.id, pdvChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -306,7 +309,7 @@ export default async function seedBr({
           title: "Bermuda Jeans Masculina Slim",
           handle: "bermuda-jeans-masculina-slim",
           category_id: catId("Moda Masculina"),
-          priceCents: 7990,
+          priceReais: 79.9,
           sku: "BERMUDA-JEANS-SLIM",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -315,7 +318,7 @@ export default async function seedBr({
           title: "Fone de Ouvido Bluetooth TWS com Case Carregador",
           handle: "fone-ouvido-bluetooth-tws-case",
           category_id: catId("Eletrônicos"),
-          priceCents: 5990,
+          priceReais: 59.9,
           sku: "FONE-TWS-CASE",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -324,7 +327,7 @@ export default async function seedBr({
           title: "Carregador Turbo 33W USB-C com Cabo",
           handle: "carregador-turbo-33w-usb-c",
           category_id: catId("Eletrônicos"),
-          priceCents: 4490,
+          priceReais: 44.9,
           sku: "CARREGADOR-TURBO-33W",
           channelIds: [ecommerceChannel.id, pdvChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -333,7 +336,7 @@ export default async function seedBr({
           title: "Smartwatch Esportivo Tela AMOLED à Prova D'água",
           handle: "smartwatch-esportivo-amoled",
           category_id: catId("Eletrônicos"),
-          priceCents: 12990,
+          priceReais: 129.9,
           sku: "SMARTWATCH-AMOLED",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -342,7 +345,7 @@ export default async function seedBr({
           title: "Luminária de Mesa LED Touch Dimerizável",
           handle: "luminaria-mesa-led-touch",
           category_id: catId("Casa e Decoração"),
-          priceCents: 3490,
+          priceReais: 34.9,
           sku: "LUMINARIA-LED-TOUCH",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -351,7 +354,7 @@ export default async function seedBr({
           title: "Organizador de Gavetas Multiuso 6 Divisórias",
           handle: "organizador-gavetas-multiuso",
           category_id: catId("Casa e Decoração"),
-          priceCents: 2490,
+          priceReais: 24.9,
           sku: "ORGANIZADOR-GAVETAS-6",
           channelIds: [ecommerceChannel.id, pdvChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -360,7 +363,7 @@ export default async function seedBr({
           title: "Jogo de Panelas Antiaderente 5 Peças",
           handle: "jogo-panelas-antiaderente-5pcs",
           category_id: catId("Casa e Decoração"),
-          priceCents: 18990,
+          priceReais: 189.9,
           sku: "PANELAS-ANTIADERENTE-5PC",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -369,7 +372,7 @@ export default async function seedBr({
           title: "Kit Skincare Facial Vitamina C 3 Produtos",
           handle: "kit-skincare-facial-vitamina-c",
           category_id: catId("Beleza e Cuidados"),
-          priceCents: 8990,
+          priceReais: 89.9,
           sku: "SKINCARE-VITC-KIT3",
           channelIds: [ecommerceChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -378,7 +381,7 @@ export default async function seedBr({
           title: "Secador de Cabelo Profissional Íon 2000W",
           handle: "secador-cabelo-profissional-ion-2000w",
           category_id: catId("Beleza e Cuidados"),
-          priceCents: 9990,
+          priceReais: 99.9,
           sku: "SECADOR-ION-2000W",
           channelIds: [ecommerceChannel.id, pdvChannel.id],
           shippingProfileId: shippingProfile.id,
@@ -448,7 +451,7 @@ function buildSimpleProduct(opts: {
   title: string
   handle: string
   category_id: string
-  priceCents: number
+  priceReais: number
   sku: string
   channelIds: string[]
   shippingProfileId: string
@@ -468,7 +471,7 @@ function buildSimpleProduct(opts: {
           title: "Padrão",
           sku: opts.sku,
           options: { Padrão: "Único" },
-          prices: [{ amount: opts.priceCents, currency_code: "brl" }],
+          prices: [{ amount: opts.priceReais, currency_code: "brl" }],
         },
       ],
       sales_channels: opts.channelIds.map((id) => ({ id })),

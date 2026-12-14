@@ -1,13 +1,14 @@
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { STORE_COINS_MODULE } from "../modules/store-coins"
 import {
   coinsToCents,
   getNetRedeemedForCart,
   getSettings,
 } from "../modules/store-coins/ledger"
-import { checkBrDiscountsConsistency } from "./br-pricing"
+import { checkBrDiscountsConsistencyMajor } from "./br-pricing"
 import { checkManualPaymentAllowed } from "./manual-payment"
+import { checkPriceUnit } from "../lib/price-unit"
 
 /**
  * Trava no servidor ao completar o carrinho: as credit lines "br_discounts"
@@ -32,6 +33,15 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, manual.message!)
   }
 
+  // Janela de migracao de preco (centavos -> reais): sem o marcador
+  // store.metadata.price_unit="major" nao fecha pedido (cobraria 100x).
+  const storeService: any = container.resolve(Modules.STORE)
+  const [store] = await storeService.listStores({}, { take: 1 })
+  const unit = checkPriceUnit(store?.metadata)
+  if (!unit.ok) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, unit.message!)
+  }
+
   let customerId: string | undefined = c?.customer_id
   if (!customerId) {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -51,12 +61,12 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
     coinsDiscount = coinsToCents(net, settings)
   }
 
-  const result = checkBrDiscountsConsistency({
+  const result = checkBrDiscountsConsistencyMajor({
     creditLines: c?.credit_lines,
     itemTotal: Number(c?.item_total),
     itemSubtotal: Number(c?.item_subtotal),
     shippingTotal: Number(c?.shipping_total),
-    coinsDiscount,
+    coinsDiscountMinor: coinsDiscount,
     providerIds,
     cartTotal: Number(c?.total),
   })

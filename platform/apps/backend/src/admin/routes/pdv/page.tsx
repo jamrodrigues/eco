@@ -1,5 +1,6 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { useEffect, useRef, useState } from "react"
+import { computePdvSale } from "../../../lib/pdv-sale"
 
 type BasketItem = {
   variant_id: string
@@ -23,8 +24,9 @@ type SaleReceipt = {
   created_at: string
 }
 
-const brl = (cents: number) =>
-  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+// Valores em REAIS (unidade do Medusa).
+const brl = (reais: number) =>
+  reais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
 const paymentLabel = (method: string) =>
   method === "pix" ? "Pix QR" : method === "card" ? "Cartão" : "Dinheiro"
@@ -77,9 +79,14 @@ const PdvPage = () => {
     )
   }
 
-  const total = basket.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
-  const cashReceivedCents = Math.round(Number(cashReceived.replace(",", ".")) * 100) || 0
-  const change = paymentMethod === "cash" ? cashReceivedCents - total : 0
+  const cashReceivedValue = Number(cashReceived.replace(",", ".")) || 0
+  const sale = computePdvSale({
+    items: basket,
+    payment_method: paymentMethod,
+    cash_received: cashReceivedValue,
+  })
+  const total = sale.total
+  const change = paymentMethod === "cash" ? sale.change : 0
 
   async function handleScan(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter" || !barcode.trim()) return
@@ -127,7 +134,7 @@ const PdvPage = () => {
 
   async function handleCheckout() {
     if (!basket.length) return
-    if (paymentMethod === "cash" && cashReceivedCents < total) {
+    if (paymentMethod === "cash" && sale.cashShort) {
       setError("Valor recebido é menor que o total.")
       return
     }
@@ -144,7 +151,7 @@ const PdvPage = () => {
             unit_price: item.unit_price,
           })),
           payment_method: paymentMethod,
-          cash_received: paymentMethod === "cash" ? cashReceivedCents : undefined,
+          cash_received: paymentMethod === "cash" ? cashReceivedValue : undefined,
         }),
       })
       setReceipt(result)
@@ -179,7 +186,7 @@ const PdvPage = () => {
               <span>
                 {item.quantity}x {item.sku}
               </span>
-              <span>{brl(item.unit_price * item.quantity)}</span>
+              <span>{brl(computePdvSale({ items: [item], payment_method: "pix" }).total)}</span>
             </div>
           ))}
           <hr />
@@ -266,7 +273,7 @@ const PdvPage = () => {
                 </td>
                 <td style={{ padding: 8 }}>{item.sku}</td>
                 <td style={{ padding: 8 }}>{item.quantity}</td>
-                <td style={{ padding: 8 }}>{brl(item.unit_price * item.quantity)}</td>
+                <td style={{ padding: 8 }}>{brl(computePdvSale({ items: [item], payment_method: "pix" }).total)}</td>
                 <td style={{ padding: 8 }}>
                   <button onClick={() => removeItem(item.variant_id)}>✕</button>
                 </td>
@@ -347,7 +354,7 @@ const PdvPage = () => {
                 borderRadius: 6,
               }}
             />
-            {cashReceivedCents > 0 && (
+            {cashReceivedValue > 0 && (
               <p style={{ marginTop: 8, fontWeight: 700 }}>
                 Troco: {brl(Math.max(change, 0))}
               </p>

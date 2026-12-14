@@ -119,3 +119,34 @@ export function planOrderCancels(orders: OrderForCancel[], displayIds = [1, 2, 3
   }
   return { cancel, skipped }
 }
+
+/**
+ * Produtos por canal a partir do formato REAL do query.graph de `product`
+ * ({ id, sales_channels: [{ id }] }). Ler pelo lado do canal (`products.id`)
+ * volta vazio: o link nao e resolvido nessa direcao.
+ */
+export function productsByChannel(
+  products: { id: string; sales_channels?: { id: string }[] | null }[]
+): Map<string, { id: string }[]> {
+  const map = new Map<string, { id: string }[]>()
+  for (const p of products) {
+    for (const sc of p.sales_channels ?? []) {
+      if (!sc?.id) continue
+      const list = map.get(sc.id) ?? []
+      list.push({ id: p.id })
+      map.set(sc.id, list)
+    }
+  }
+  return map
+}
+
+/** O nome real e "CD Franqueado Exemplo (Operacao Hiperlocal Cidade)": compara pelo prefixo. */
+export function findStockLocationByName<T extends { name?: string | null; deleted_at?: unknown }>(
+  locations: T[],
+  baseName: string
+): T | undefined {
+  const norm = (v: string) => v.normalize("NFC").trim().toLowerCase()
+  return locations.find(
+    (l) => !l.deleted_at && typeof l.name === "string" && norm(l.name).startsWith(norm(baseName))
+  )
+}

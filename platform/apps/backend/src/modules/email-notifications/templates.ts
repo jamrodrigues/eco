@@ -2,8 +2,9 @@ const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME || "EcoShop Brasil"
 const STOREFRONT_URL = process.env.STOREFRONT_URL || "http://localhost:3000"
 const BRAND_COLOR = "#EE4D2D"
 
-function brl(cents: number) {
-  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+/** Valor em REAIS (unidade do Medusa). */
+export function brl(reais: number) {
+  return Number(reais).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 }
 
 function layout(title: string, bodyHtml: string) {

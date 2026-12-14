@@ -8,6 +8,8 @@
  * - Pix: 10% fixo, definido no servidor, sobre o subtotal cheio dos itens.
  */
 
+import { toMinor, fromMinor } from "../lib/money"
+
 export const PIX_DISCOUNT_PERCENT = 10
 
 export type BrPricingBreakdown = {
@@ -146,7 +148,8 @@ const isPixProvider = (id: string) => /_pix(_|$)/.test(id)
  *    quando o total é <= 0, i.e. moedas/descontos cobrem tudo);
  *  - moedas = o que o razão diz que ESTE carrinho resgatou.
  * Recusa se a soma das credit lines passar do permitido (+ tolerância).
- * Valores na mesma unidade do projeto (centavos).
+ * Valores em CENTAVOS (unidade interna). O que vem do Medusa (reais) passa
+ * por `checkBrDiscountsConsistencyMajor`.
  */
 export function checkBrDiscountsConsistency(input: {
   creditLines: CreditLineLike[] | null | undefined
@@ -175,4 +178,59 @@ export function checkBrDiscountsConsistency(input: {
   })
   const allowed = expected.pix_discount + expected.coins_discount
   return { ok: applied <= allowed + (input.tolerance ?? 1), applied, allowed }
+}
+
+/**
+ * Fronteira com o Medusa: carrinho e credit lines vêm em REAIS; as moedas
+ * (já em centavos, vindas do razão) entram como estão. Converte tudo para
+ * centavos inteiros e delega ao cálculo puro.
+ */
+export function checkBrDiscountsConsistencyMajor(input: {
+  creditLines: CreditLineLike[] | null | undefined
+  itemTotal: number
+  itemSubtotal: number
+  shippingTotal: number
+  /** Centavos (o razão de moedas não conhece reais). */
+  coinsDiscountMinor: number
+  providerIds: string[]
+  cartTotal: number
+}): { ok: boolean; applied: number; allowed: number } {
+  return checkBrDiscountsConsistency({
+    creditLines: (input.creditLines ?? []).map((l) => ({ ...l, amount: toMinor(l.amount) })),
+    itemTotal: toMinor(input.itemTotal),
+    itemSubtotal: toMinor(input.itemSubtotal),
+    shippingTotal: toMinor(input.shippingTotal),
+    coinsDiscount: input.coinsDiscountMinor,
+    providerIds: input.providerIds,
+    cartTotal: toMinor(input.cartTotal),
+  })
+}
+
+/**
+ * Fronteira de escrita: calcula em centavos e devolve o breakdown em REAIS
+ * (formato que o Medusa/credit line, o metadata e o storefront usam).
+ * `coinsDiscountMinor` vem do razão de moedas, em centavos.
+ */
+export function computeBrPricingMajor(input: {
+  itemTotal: number
+  itemSubtotal: number
+  shippingTotal: number
+  coinsDiscountMinor: number
+  pixSelected: boolean
+}): BrPricingBreakdown & { total_discount: number } {
+  const b = computeBrPricing({
+    itemTotal: toMinor(input.itemTotal),
+    itemSubtotal: toMinor(input.itemSubtotal),
+    shippingTotal: toMinor(input.shippingTotal),
+    coinsDiscount: input.coinsDiscountMinor,
+    pixSelected: input.pixSelected,
+  })
+  return {
+    item_total: fromMinor(b.item_total),
+    shipping_total: fromMinor(b.shipping_total),
+    coins_discount: fromMinor(b.coins_discount),
+    pix_discount: fromMinor(b.pix_discount),
+    total: fromMinor(b.total),
+    total_discount: fromMinor(b.coins_discount + b.pix_discount),
+  }
 }

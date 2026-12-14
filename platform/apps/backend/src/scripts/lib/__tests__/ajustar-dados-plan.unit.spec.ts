@@ -85,3 +85,39 @@ describe("ajustar-dados-loja: planejadores (vazio = já feito)", () => {
     expect(p.skipped).toEqual([{ display_id: 3, reason: expect.stringMatching(/capturado/) }])
   })
 })
+
+describe("formato real do query.graph (demo)", () => {
+  const {
+    productsByChannel,
+    findStockLocationByName,
+    planChannelLinks,
+  } = require("../ajustar-dados-plan")
+
+  it("acha Campinas pelo nome real com sufixo", () => {
+    const locs = [
+      { id: "sloc_M", name: "Loja Física Matriz (Estoque Central)", deleted_at: null },
+      { id: "sloc_01M5N34AHR36A1KPRHG1ZQQJ4T", name: "CD Franqueado Exemplo (Operação Hiperlocal Cidade)", deleted_at: null },
+    ]
+    expect(findStockLocationByName(locs, "CD Franqueado Exemplo")?.id).toBe("sloc_01M5N34AHR36A1KPRHG1ZQQJ4T")
+    expect(findStockLocationByName([{ id: "x", name: "CD Franqueado Exemplo (X)", deleted_at: "2026-01-01" }], "CD Franqueado Exemplo")).toBeUndefined()
+  })
+
+  it("agrupa produtos por canal a partir de product.sales_channels e so vincula o que falta", () => {
+    const products = [
+      { id: "p1", sales_channels: [{ id: "sc_loja" }, { id: "sc_pdv" }] },
+      { id: "p2", sales_channels: [{ id: "sc_loja" }] },
+      { id: "p3", sales_channels: [] },
+      { id: "p4", sales_channels: null },
+    ]
+    const by = productsByChannel(products)
+    expect(by.get("sc_loja")).toEqual([{ id: "p1" }, { id: "p2" }])
+    expect(by.get("sc_pdv")).toEqual([{ id: "p1" }])
+    const links = planChannelLinks(["p1", "p2"], [
+      { id: "sc_loja", products: by.get("sc_loja") ?? [] },
+      { id: "sc_pdv", products: by.get("sc_pdv") ?? [] },
+    ])
+    expect(links).toEqual([{ channel_id: "sc_pdv", add: ["p2"] }])
+    // tudo ja vinculado: nada a fazer
+    expect(planChannelLinks(["p1"], [{ id: "sc_loja", products: by.get("sc_loja")! }])).toEqual([])
+  })
+})

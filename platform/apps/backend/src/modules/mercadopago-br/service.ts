@@ -11,6 +11,7 @@ import {
   UpdatePaymentInput,
   WebhookActionResult,
 } from "@medusajs/framework/types"
+import { toMinor, fromMinor, toMajorString } from "../../lib/money"
 import { mpRequest } from "./client"
 import { verifyMpSignature } from "./signature"
 import { pixStatusEmitter } from "../../api/pix-status/[order_id]/emitter"
@@ -151,7 +152,8 @@ class MercadoPagoBrService extends AbstractPaymentProvider<MercadoPagoBrOptions>
   ): Promise<T> {
     const sessionId = this.medusaSessionId(input)
     const cartId = (input.data as any)?.cart_id as string | undefined
-    const totalAmount = (Number(input.amount) / 100).toFixed(2)
+    // input.amount vem do Medusa em REAIS (ex.: 101.55). O MP quer string com 2 casas.
+    const totalAmount = toMajorString(toMinor(input.amount as any))
 
     return mpRequest<T>("/v1/orders", {
       method: "POST",
@@ -385,8 +387,8 @@ class MercadoPagoBrService extends AbstractPaymentProvider<MercadoPagoBrOptions>
       )
     }
 
-    // Medusa amounts in this store are in cents; Mercado Pago wants reais.
-    const amountCents = new BigNumber(input.amount).numeric
+    // Medusa amounts are in reais; Mercado Pago wants a string with 2 decimals.
+    const amountReais = new BigNumber(input.amount).numeric
     const refund = await mpRequest<{
       id: string
       transactions?: { refunds?: { id: string }[] }
@@ -399,7 +401,7 @@ class MercadoPagoBrService extends AbstractPaymentProvider<MercadoPagoBrOptions>
       },
       body: JSON.stringify({
         transactions: [
-          { id: paymentId, amount: (Math.round(amountCents) / 100).toFixed(2) },
+          { id: paymentId, amount: toMajorString(toMinor(amountReais)) },
         ],
       }),
     })
@@ -490,8 +492,8 @@ class MercadoPagoBrService extends AbstractPaymentProvider<MercadoPagoBrOptions>
       action: mappedStatus,
       data: {
         session_id: sessionId,
-        // Mercado Pago reports reais; Medusa amounts in this store are cents.
-        amount: Math.round(Number(response.total_amount) * 100),
+        // Mercado Pago reports reais, same unit as Medusa.
+        amount: fromMinor(toMinor(response.total_amount)),
       },
     }
   }

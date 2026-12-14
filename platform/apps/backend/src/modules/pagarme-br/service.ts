@@ -7,6 +7,7 @@ import {
   WebhookActionResult,
 } from "@medusajs/framework/types"
 import crypto from "crypto"
+import { toMinor, toMajorString } from "../../lib/money"
 
 type PagarmeBrOptions = {
   apiKey?: string
@@ -37,7 +38,8 @@ class PagarmeBrService extends AbstractPaymentProvider<PagarmeBrOptions> {
   async initiatePayment(
     input: InitiatePaymentInput
   ): Promise<InitiatePaymentOutput> {
-    const amount = Number(input.amount)
+    // input.amount vem em REAIS; o stub fake trabalha em centavos.
+    const amount = toMinor(input.amount as any)
     const sessionId = `pagarme_${this.options_.method}_${crypto
       .randomUUID()
       .replace(/-/g, "")}`
@@ -134,7 +136,7 @@ class PagarmeBrService extends AbstractPaymentProvider<PagarmeBrOptions> {
   }
 
   private buildFakePixEmv(sessionId: string, amountCents: number) {
-    const amount = (amountCents / 100).toFixed(2)
+    const amount = toMajorString(amountCents)
     return `00020126580014br.gov.bcb.pix0136${sessionId}5204000053039865406${amount}5802BR5912LOJA ONLINE6009SAOPAULO62070503***6304${this.crc16Stub()}`
   }
 

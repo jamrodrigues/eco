@@ -6,6 +6,7 @@
  * Tudo idempotente: pode ser chamado de order.placed, payment.captured e
  * order.canceled mais de uma vez sem duplicar lancamentos.
  */
+import { toMinor } from "../../lib/money"
 import {
   centsToCoins,
   creditCoins,
@@ -49,8 +50,10 @@ export async function creditCashbackIfPaid(
   const settings = await getSettings(service)
   if (!settings.cashback_percent || settings.cashback_percent <= 0) return { credited: 0 }
 
-  const total = num(order.total)
-  if (!Number.isFinite(total) || total <= 0) return { credited: 0 }
+  // order.total vem do Medusa em REAIS; a conta interna é em centavos.
+  const totalReais = num(order.total)
+  if (!Number.isFinite(totalReais) || totalReais <= 0) return { credited: 0 }
+  const total = toMinor(totalReais)
 
   const existing = await service.listCoinTransactions({
     type: "purchase_cashback",

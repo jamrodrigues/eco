@@ -142,3 +142,42 @@ describe("carrinho finalizado e autoria", () => {
     expect(call({ coinsTouched: false, actorId: null, cartCustomerId: null })).toBe(200)
   })
 })
+
+describe("checkBrDiscountsConsistencyMajor (fronteira em reais)", () => {
+  const { checkBrDiscountsConsistencyMajor } = require("../br-pricing")
+  const PIX = ["pp_mercadopago-br_pix"]
+  const line = (amount: number) => [{ id: "cl", reference: "br_discounts", amount }]
+  const cart = { itemTotal: 113.94, itemSubtotal: 113.94, shippingTotal: 0, coinsDiscountMinor: 0 }
+
+  it("aceita exatamente 10% Pix, em reais", () => {
+    const r = checkBrDiscountsConsistencyMajor({ ...cart, creditLines: line(11.39), providerIds: PIX, cartTotal: 102.55 })
+    expect(r.ok).toBe(true)
+    expect(r.allowed).toBe(1139)
+  })
+  it("recusa desconto maior que o permitido (tolerância 1 centavo)", () => {
+    const ok = checkBrDiscountsConsistencyMajor({ ...cart, creditLines: line(11.4), providerIds: PIX, cartTotal: 102.54 })
+    const bad = checkBrDiscountsConsistencyMajor({ ...cart, creditLines: line(11.41), providerIds: PIX, cartTotal: 102.53 })
+    expect(ok.ok).toBe(true)
+    expect(bad.ok).toBe(false)
+  })
+  it("recusa a credit line em centavos antigos (11394 reais)", () => {
+    const r = checkBrDiscountsConsistencyMajor({ ...cart, creditLines: line(1139), providerIds: PIX, cartTotal: 1 })
+    expect(r.ok).toBe(false)
+  })
+})
+
+describe("computeBrPricingMajor (ponta a ponta, em reais)", () => {
+  const { computeBrPricingMajor } = require("../br-pricing")
+  it("produto R$ 113,94 com Pix e 100 moedas = R$ 101,55", () => {
+    // 100 moedas, 100 moedas por real = R$ 1,00
+    const { coinsToCents } = require("../../modules/store-coins/ledger")
+    const r = computeBrPricingMajor({
+      itemTotal: 113.94, itemSubtotal: 113.94, shippingTotal: 0,
+      coinsDiscountMinor: coinsToCents(100, { coins_per_real: 100 }), pixSelected: true,
+    })
+    expect(r.pix_discount).toBe(11.39)
+    expect(r.coins_discount).toBe(1)
+    expect(r.total).toBe(101.55)
+    expect(r.total_discount).toBe(12.39)
+  })
+})

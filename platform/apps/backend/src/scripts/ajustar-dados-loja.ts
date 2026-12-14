@@ -19,6 +19,8 @@ import {
 import {
   MOTO_PRODUCT_HANDLES,
   planChannelLinks,
+  productsByChannel,
+  findStockLocationByName,
   planDisableInStore,
   planMatrizUpdate,
   planOrderCancels,
@@ -111,7 +113,7 @@ export default async function ajustarDadosLoja({ container }: { container: Medus
         "fulfillment_sets.service_zones.shipping_options.rules.value",
       ],
     })
-    const campinas = locs.find((l: any) => l.name === CAMPINAS_NAME)
+    const campinas: any = findStockLocationByName(locs as any[], CAMPINAS_NAME)
     let stocked = 0
     let reservations = 0
     const options: { id: string; name: string; enabled: boolean }[] = []
@@ -127,6 +129,8 @@ export default async function ajustarDadosLoja({ container }: { container: Medus
             options.push({ id: o.id, name: o.name, enabled: !(rule && String(rule.value) === "false") })
           }
     }
+    say(`3. Campinas: ${campinas ? `${campinas.name} (${campinas.id})` : "NAO ENCONTRADA"}; shipping options lidas=${options.length} (ativas=${options.filter((o) => o.enabled).length}); estoque=${stocked}; reservas=${reservations}`)
+    for (const o of options) say(`3.   shipping option "${o.name}" (${o.id}) ativa=${o.enabled}`)
     const plan = planStockLocationDelete({ location: campinas, stockedQuantity: stocked, reservations, shippingOptions: options })
     if (plan.action === "skip") say(`3. stock location Campinas: ${plan.reason}`)
     else if (plan.action === "blocked") logger.warn(`${tag} 3. Campinas NAO apagada, depende: ${plan.reason}`)
@@ -169,14 +173,16 @@ export default async function ajustarDadosLoja({ container }: { container: Medus
 
   // 6. Canais: 4 produtos de moto na loja e no PDV; so relata o resto
   await step("6 canais", async () => {
-    const { data: channels } = await query.graph({ entity: "sales_channel", fields: ["id", "name", "is_disabled", "products.id"] })
+    const { data: channels } = await query.graph({ entity: "sales_channel", fields: ["id", "name", "is_disabled"] })
+    const { data: allProducts } = await query.graph({ entity: "product", fields: ["id", "sales_channels.id"] })
+    const byChannel = productsByChannel(allProducts)
     const storefrontId = process.env.STOREFRONT_SALES_CHANNEL_ID
     const pdvId = process.env.PDV_SALES_CHANNEL_ID
     const storefront = channels.find((c: any) => (storefrontId ? c.id === storefrontId : c.name === STOREFRONT_CHANNEL_NAME))
     const pdv = channels.find((c: any) => (pdvId ? c.id === pdvId : c.name === PDV_CHANNEL_NAME))
     say(`6. canal da loja deduzido: ${storefront ? `${storefront.name} (${storefront.id})` : "NAO ENCONTRADO"}; PDV: ${pdv ? `${pdv.name} (${pdv.id})` : "NAO ENCONTRADO"}`)
     const { data: moto } = await query.graph({ entity: "product", fields: ["id", "handle"], filters: { handle: [...MOTO_PRODUCT_HANDLES] } })
-    const targets = [storefront, pdv].filter(Boolean).map((c: any) => ({ id: c.id, products: c.products ?? [] }))
+    const targets = [storefront, pdv].filter(Boolean).map((c: any) => ({ id: c.id, products: byChannel.get(c.id) ?? [] }))
     for (const link of planChannelLinks(moto.map((p: any) => p.id), targets)) {
       say(`6. vincula ${link.add.length} produto(s) de moto ao canal ${link.channel_id}`)
       if (apply) await linkProductsToSalesChannelWorkflow(container).run({ input: { id: link.channel_id, add: link.add } })
@@ -184,7 +190,7 @@ export default async function ajustarDadosLoja({ container }: { container: Medus
     if (!planChannelLinks(moto.map((p: any) => p.id), targets).length) say("6. produtos de moto ja estao na loja e no PDV")
 
     // so relatorio: canais e chaves publicaveis
-    for (const c of channels) say(`6. [relato] canal ${c.name} (${c.id}) produtos=${(c.products ?? []).length} desativado=${!!c.is_disabled}`)
+    for (const c of channels) say(`6. [relato] canal ${c.name} (${c.id}) produtos=${(byChannel.get(c.id) ?? []).length} desativado=${!!c.is_disabled}`)
     const { data: keys } = await query.graph({ entity: "api_key", fields: ["id", "title", "token", "type", "revoked_at", "sales_channels.id", "sales_channels.name"], filters: { type: "publishable" } })
     for (const k of keys)
       say(`6. [relato] chave ${String(k.token).slice(0, 8)}... "${k.title}" revogada=${!!k.revoked_at} canais=${(k.sales_channels ?? []).map((s: any) => s.name).join(", ")}`)

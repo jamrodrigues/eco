@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import crypto from "crypto"
+import { computePdvSale } from "../../../../lib/pdv-sale"
 
 type CheckoutItem = {
   variant_id: string
@@ -49,11 +50,12 @@ export async function POST(req: MedusaRequest<Body>, res: MedusaResponse) {
     return res.status(500).json({ message: "Stock Location Matriz não encontrado." })
   }
 
-  const total = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
+  // Valores em REAIS (unit_price, cash_received, total, change).
+  const { total, change, cashShort } = computePdvSale({ items, payment_method, cash_received })
 
-  if (payment_method === "cash" && (cash_received ?? 0) < total) {
+  if (cashShort) {
     return res.status(400).json({
-      message: `Valor recebido (R$ ${((cash_received ?? 0) / 100).toFixed(2)}) é menor que o total (R$ ${(total / 100).toFixed(2)}).`,
+      message: `Valor recebido (R$ ${(cash_received ?? 0).toFixed(2)}) é menor que o total (R$ ${total.toFixed(2)}).`,
     })
   }
 
@@ -86,9 +88,8 @@ export async function POST(req: MedusaRequest<Body>, res: MedusaResponse) {
   }
 
   const saleId = `PDV-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`
-  const change = payment_method === "cash" ? (cash_received ?? 0) - total : 0
 
-  logger.info(`[pdv] Venda de balcão ${saleId}: R$ ${(total / 100).toFixed(2)} via ${payment_method}`)
+  logger.info(`[pdv] Venda de balcão ${saleId}: R$ ${total.toFixed(2)} via ${payment_method}`)
 
   res.status(200).json({
     sale_id: saleId,

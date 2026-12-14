@@ -21,11 +21,7 @@ export default async function orderPlacedEmailHandler({
       "id",
       "display_id",
       "email",
-      "total",
       "currency_code",
-      "items.title",
-      "items.quantity",
-      "items.unit_price",
       "payment_collections.payments.provider_id",
     ],
   })
@@ -37,10 +33,21 @@ export default async function orderPlacedEmailHandler({
     .map((p: any) => p.provider_id || "")
   const isPix = providerIds.some((id) => id.includes("pix"))
 
+  // `total` e `items.quantity` são campos calculados: query.graph devolve
+  // undefined. Lê pelo service do módulo, que calcula (valores em REAIS).
+  const orderService: any = container.resolve(Modules.ORDER)
+  const full = await orderService.retrieveOrder(data.id, {
+    relations: ["items", "shipping_methods"],
+  })
+
   const email = orderConfirmationEmail({
     displayId: order.display_id,
-    total: order.total,
-    items: order.items || [],
+    total: Number(full.total),
+    items: (full.items || []).map((i: any) => ({
+      title: i.title,
+      quantity: Number(i.quantity),
+      unit_price: Number(i.unit_price),
+    })),
     isPix,
   })
 

@@ -42,7 +42,7 @@ describe("MercadoPagoBrService — card", () => {
     const svc = makeService()
     await expect(
       svc.initiatePayment({
-        amount: 1000,
+        amount: 10,
         currency_code: "brl",
         data: { token: "tok_abc", installments: 1 },
       } as any)
@@ -71,7 +71,7 @@ describe("MercadoPagoBrService — card", () => {
     const svc = makeService()
     await expect(
       svc.initiatePayment({
-        amount: 1000,
+        amount: 10,
         currency_code: "brl",
         data: { token: "tok_abc", installments: 1, payment_method_id: "master" },
       } as any)
@@ -85,7 +85,7 @@ describe("MercadoPagoBrService — card", () => {
     const svc = makeService()
     await expect(
       svc.initiatePayment({
-        amount: 1000,
+        amount: 10,
         currency_code: "brl",
         data: { token: "tok_abc", installments: 1, payment_method_id: "master" },
       } as any)
@@ -96,7 +96,7 @@ describe("MercadoPagoBrService — card", () => {
     ;(client.mpRequest as jest.Mock).mockResolvedValue(approvedOrderResponse())
     const svc = makeService()
     const result = await svc.initiatePayment({
-      amount: 1000,
+      amount: 10,
       currency_code: "brl",
       data: { token: "tok_abc", installments: 3, payment_method_id: "master" },
     } as any)
@@ -116,7 +116,7 @@ describe("MercadoPagoBrService — card", () => {
     ;(client.mpRequest as jest.Mock).mockResolvedValue(approvedOrderResponse())
     const svc = makeService()
     await svc.initiatePayment({
-      amount: 1000,
+      amount: 10,
       currency_code: "brl",
       data: { token: "tok_abc", installments: 1, payment_method_id: "visa", session_id: "payses_CARD", cart_id: "cart_9" },
       context: { idempotency_key: "payses_CARD" },
@@ -136,7 +136,7 @@ describe("MercadoPagoBrService — card", () => {
       })
       const svc = makeService()
       const result = await svc.refundPayment({
-        amount: { value: "2550", precision: 20 },
+        amount: { value: "25.5", precision: 20 },
         data: { mp_order_id: "ORD999", mp_payment_id: "PAY999" },
         context: { idempotency_key: "ref_01" },
       } as any)
@@ -153,7 +153,7 @@ describe("MercadoPagoBrService — card", () => {
 
     it("throws instead of faking success when there is no MP order id", async () => {
       const svc = makeService()
-      await expect(svc.refundPayment({ amount: 100, data: {} } as any)).rejects.toThrow()
+      await expect(svc.refundPayment({ amount: 1, data: {} } as any)).rejects.toThrow()
       expect(client.mpRequest).not.toHaveBeenCalled()
     })
 
@@ -161,7 +161,7 @@ describe("MercadoPagoBrService — card", () => {
       ;(client.mpRequest as jest.Mock).mockRejectedValue(new Error("Mercado Pago request failed"))
       const svc = makeService()
       await expect(
-        svc.refundPayment({ amount: 100, data: { mp_order_id: "ORD999", mp_payment_id: "PAY999" } } as any)
+        svc.refundPayment({ amount: 1, data: { mp_order_id: "ORD999", mp_payment_id: "PAY999" } } as any)
       ).rejects.toThrow("Mercado Pago request failed")
     })
   })

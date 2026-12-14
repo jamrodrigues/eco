@@ -1,5 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework"
-import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
+import { markPriceUnitMajor } from "../lib/price-unit"
+import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import {
   createApiKeysWorkflow,
   createInventoryLevelsWorkflow,
@@ -31,6 +32,7 @@ const SHIPPING_PROFILE_ID = "sp_01M5N2ZMQVDHMJFNAA9N7SVW1E"
 export default async function seedVruumoto({ container }: { container: MedusaContainer }) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  await markPriceUnitMajor(container.resolve(Modules.STORE))
 
   const { data: existingChannel } = await query.graph({
     entity: "sales_channel",
@@ -119,7 +121,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: "Honda CG 160 Titan/Fan/Start (2016-2026)",
               sku: "KIT-RELACAO-1045-CG160",
               options: { Aplicação: "Honda CG 160 Titan/Fan/Start (2016-2026)" },
-              prices: [{ amount: 11394, currency_code: "brl" }],
+              prices: [{ amount: 113.94, currency_code: "brl" }],
               metadata: {
                 oem_part_number: "06410-KVS-J00",
                 ean_barcode: "7891234567001",
@@ -135,7 +137,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: "Honda NXR 160 Bros / XRE 190",
               sku: "KIT-RELACAO-1045-NXR160",
               options: { Aplicação: "Honda NXR 160 Bros / XRE 190" },
-              prices: [{ amount: 11394, currency_code: "brl" }],
+              prices: [{ amount: 113.94, currency_code: "brl" }],
               metadata: {
                 oem_part_number: "KM-9182",
                 ean_barcode: "7891234567002",
@@ -149,7 +151,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: "Yamaha Fazer 250 / Lander 250",
               sku: "KIT-RELACAO-1045-FAZER250",
               options: { Aplicação: "Yamaha Fazer 250 / Lander 250" },
-              prices: [{ amount: 11394, currency_code: "brl" }],
+              prices: [{ amount: 113.94, currency_code: "brl" }],
               metadata: {
                 oem_part_number: "YAM-REL-250",
                 ean_barcode: "7891234567003",
@@ -164,7 +166,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: "Honda CB 300F Twister",
               sku: "KIT-RELACAO-1045-CB300",
               options: { Aplicação: "Honda CB 300F Twister" },
-              prices: [{ amount: 11394, currency_code: "brl" }],
+              prices: [{ amount: 113.94, currency_code: "brl" }],
               metadata: {
                 oem_part_number: "HON-REL-300TW",
                 ean_barcode: "7891234567004",
@@ -195,7 +197,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: `${cor} / ${tam}`,
               sku: `CAPACETE-PRO-${cor.slice(0, 3).toUpperCase()}-${tam}`,
               options: { Cor: cor, Tamanho: tam },
-              prices: [{ amount: 34990, currency_code: "brl" }],
+              prices: [{ amount: 349.9, currency_code: "brl" }],
             }))
           ),
           sales_channels: [{ id: vruumotoChannel.id }],
@@ -214,7 +216,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: "Padrão",
               sku: "PNEU-TRAS-90-90-18",
               options: { Padrão: "Único" },
-              prices: [{ amount: 21990, currency_code: "brl" }],
+              prices: [{ amount: 219.9, currency_code: "brl" }],
               metadata: { viscosity_or_spec: "90/90-18 Sem Câmara" },
             },
           ],
@@ -234,7 +236,7 @@ export default async function seedVruumoto({ container }: { container: MedusaCon
               title: "Padrão",
               sku: "KIT-OLEO-10W30-4L-FILTRO",
               options: { Padrão: "Único" },
-              prices: [{ amount: 8990, currency_code: "brl" }],
+              prices: [{ amount: 89.9, currency_code: "brl" }],
               metadata: { viscosity_or_spec: "10W30 Semissintético" },
             },
           ],

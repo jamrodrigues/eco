@@ -51,7 +51,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     {
       code: "standard_br",
       name: "Envio Padrão (Transportadora / Correios)",
-      amount: 1490,
+      amount: 14.9,
       estimated_days: "3 a 7 dias úteis",
     },
     ...(hasLocalStock
@@ -59,7 +59,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           {
             code: "express_hyperlocal_br",
             name: "Entrega Expressa na Sua Cidade (Motoboy / Franqueado Local)",
-            amount: 990,
+            amount: 9.9,
             estimated_days: "mesmo dia / dia seguinte",
           },
         ]

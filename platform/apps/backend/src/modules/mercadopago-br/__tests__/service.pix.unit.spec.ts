@@ -75,16 +75,36 @@ describe("MercadoPagoBrService — pix", () => {
   it("throws when payer_cpf is missing", async () => {
     const svc = makeService()
     await expect(
-      svc.initiatePayment({ amount: 1000, currency_code: "brl", data: { cart_id: "cart_1" } } as any)
+      svc.initiatePayment({ amount: 10, currency_code: "brl", data: { cart_id: "cart_1" } } as any)
     ).rejects.toThrow(/CPF/)
     expect(client.mpRequest).not.toHaveBeenCalled()
+  })
+
+  it("envia ao Mercado Pago o total em reais com 2 casas (R$ 113,94 - Pix - 100 moedas = \"101.55\")", async () => {
+    ;(client.mpRequest as jest.Mock).mockResolvedValue(mpOrderResponse())
+    const { computeBrPricingMajor } = require("../../../workflows/br-pricing")
+    const { coinsToCents } = require("../../store-coins/ledger")
+    const b = computeBrPricingMajor({
+      itemTotal: 113.94, itemSubtotal: 113.94, shippingTotal: 0,
+      coinsDiscountMinor: coinsToCents(100, { coins_per_real: 100 }), pixSelected: true,
+    })
+    const svc = makeService()
+    // O Medusa entrega o total do carrinho como número em reais (pode vir com ruído de float)
+    await svc.initiatePayment({
+      amount: b.total + 1e-12,
+      currency_code: "brl",
+      data: { cart_id: "cart_1", payer_cpf: "11111111111" },
+    } as any)
+    const body = JSON.parse((client.mpRequest as jest.Mock).mock.calls[0][1].body)
+    expect(body.total_amount).toBe("101.55")
+    expect(body.transactions.payments[0].amount).toBe("101.55")
   })
 
   it("initiatePayment creates a pix order and maps the qr code fields", async () => {
     ;(client.mpRequest as jest.Mock).mockResolvedValue(mpOrderResponse())
     const svc = makeService()
     const result = await svc.initiatePayment({
-      amount: 1000,
+      amount: 10,
       currency_code: "brl",
       data: { cart_id: "cart_1", payer_cpf: "11111111111" },
     } as any)
@@ -100,7 +120,7 @@ describe("MercadoPagoBrService — pix", () => {
     const svc = makeService()
     // Shape Medusa's PaymentModuleService.createPaymentSession actually passes.
     await svc.initiatePayment({
-      amount: 1000,
+      amount: 10,
       currency_code: "brl",
       data: { cart_id: "cart_1", session_id: "payses_01REAL", payer_cpf: "11111111111" },
       context: { idempotency_key: "payses_01REAL" },
@@ -154,7 +174,7 @@ describe("MercadoPagoBrService — pix", () => {
     expect(client.mpRequest).not.toHaveBeenCalled()
   })
 
-  it("returns the REAL Medusa session id from external_reference and the amount in cents", async () => {
+  it("returns the REAL Medusa session id from external_reference and the amount in reais", async () => {
     ;(client.mpRequest as jest.Mock).mockResolvedValue(
       mpOrderResponse({
         status: "processed",
@@ -166,7 +186,7 @@ describe("MercadoPagoBrService — pix", () => {
     const svc = makeService()
     const result = await svc.getWebhookActionAndData(realisticWebhook("ORD555") as any)
     expect(result.data!.session_id).toBe("payses_01REAL")
-    expect(result.data!.amount).toBe(12990)
+    expect(result.data!.amount).toBe(129.9)
   })
 
   it("works identically for a boleto/card order received on the pix-registered instance", async () => {

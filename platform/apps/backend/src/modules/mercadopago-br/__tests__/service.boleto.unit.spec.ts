@@ -23,7 +23,7 @@ describe("MercadoPagoBrService — boleto", () => {
     const svc = makeService()
     await expect(
       svc.initiatePayment({
-        amount: 1000,
+        amount: 10,
         currency_code: "brl",
         data: { payer_first_name: "A", payer_last_name: "B", payer_address: ADDRESS },
       } as any)
@@ -35,7 +35,7 @@ describe("MercadoPagoBrService — boleto", () => {
     const svc = makeService()
     await expect(
       svc.initiatePayment({
-        amount: 1000,
+        amount: 10,
         currency_code: "brl",
         data: { payer_cpf: "11111111111" },
       } as any)
@@ -65,7 +65,7 @@ describe("MercadoPagoBrService — boleto", () => {
     })
     const svc = makeService()
     const result = await svc.initiatePayment({
-      amount: 1000,
+      amount: 10,
       currency_code: "brl",
       data: {
         payer_cpf: "11111111111",
@@ -100,7 +100,7 @@ describe("MercadoPagoBrService — boleto", () => {
     })
     const svc = makeService()
     await svc.initiatePayment({
-      amount: 1000,
+      amount: 10,
       currency_code: "brl",
       data: {
         payer_cpf: "11111111111",

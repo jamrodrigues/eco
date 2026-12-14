@@ -52,7 +52,7 @@ describe("isFullyCaptured", () => {
 })
 
 describe("creditCashbackIfPaid", () => {
-  const order = { id: "o1", customer_id: "c1", total: 12000 }
+  const order = { id: "o1", customer_id: "c1", total: 120 }
 
   it("NÃO credita enquanto o pagamento não foi capturado (Pix pendente)", async () => {
     const svc = fakeCoinService()
@@ -132,7 +132,7 @@ describe("creditOrderCashback (orquestração)", () => {
   it("lê o pedido pelo service (total calculado) e as coleções pelo query", async () => {
     const svc = fakeCoinService()
     const calls: any[] = []
-    const orderService = { retrieveOrder: async (id: string, opts: any) => { calls.push(opts); return { id, customer_id: "c1", total: 12000 } } }
+    const orderService = { retrieveOrder: async (id: string, opts: any) => { calls.push(opts); return { id, customer_id: "c1", total: 120 } } }
     const query = fakeQuery({ order_payment_collection: [{ order_id: "o1", payment_collection: pcPaid }] })
     const r = await creditOrderCashback({ query, orderService, coinService: svc }, "o1")
     expect(r.credited).toBe(240)
@@ -140,7 +140,7 @@ describe("creditOrderCashback (orquestração)", () => {
   })
   it("Pix pendente via service: nada creditado", async () => {
     const svc = fakeCoinService()
-    const orderService = { retrieveOrder: async (id: string) => ({ id, customer_id: "c1", total: 12000 }) }
+    const orderService = { retrieveOrder: async (id: string) => ({ id, customer_id: "c1", total: 120 }) }
     const query = fakeQuery({ order_payment_collection: [{ order_id: "o1", payment_collection: pcPix }] })
     expect((await creditOrderCashback({ query, orderService, coinService: svc }, "o1")).credited).toBe(0)
   })
@@ -173,7 +173,7 @@ function slowCoinService(initial: Tx[] = []) {
 describe("cashback: cancelado e concorrência", () => {
   it("pedido cancelado não ganha cashback (webhook atrasado)", async () => {
     const svc = fakeCoinService()
-    const r = await creditCashbackIfPaid(svc, { id: "o1", customer_id: "c1", total: 12000, status: "canceled" } as any, [pcPaid])
+    const r = await creditCashbackIfPaid(svc, { id: "o1", customer_id: "c1", total: 120, status: "canceled" } as any, [pcPaid])
     expect(r.credited).toBe(0)
     expect(svc.txs).toHaveLength(0)
   })
@@ -181,7 +181,7 @@ describe("cashback: cancelado e concorrência", () => {
   it("order.placed e payment.captured simultâneos creditam uma vez só (lock por pedido)", async () => {
     const svc = slowCoinService()
     const locking = fakeLocking()
-    const orderService = { retrieveOrder: async (id: string) => ({ id, customer_id: "c1", total: 12000, status: "pending" }) }
+    const orderService = { retrieveOrder: async (id: string) => ({ id, customer_id: "c1", total: 120, status: "pending" }) }
     const query = fakeQuery({ order_payment_collection: [{ order_id: "o1", payment_collection: pcPaid }] })
     const deps = { query, orderService, coinService: svc, locking }
     await Promise.all([creditOrderCashback(deps, "o1"), creditOrderCashback(deps, "o1")])
