@@ -6,10 +6,9 @@ import MaterialIcon from "@/components/MaterialIcon"
 import NoPhoto from "@/components/NoPhoto"
 import SmartImage from "@/components/SmartImage"
 import type { MyOrder } from "@/lib/orders"
+import { formatBRL } from "@/lib/money"
 import { ORDER_TABS, orderMatchesTab, paymentStatusLabel, type OrderTabKey } from "@/lib/account"
 
-const formatBRL = (cents: number) =>
-  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
 

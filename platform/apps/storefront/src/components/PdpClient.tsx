@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { ProductDetail } from "@/lib/medusa"
 import { findVariantBySelection, formatBRL, variantOptionMap } from "@/lib/medusa"
+import { installmentOf, pixPriceOf } from "@/lib/money"
 import { getOrCreateCart, addLineItem } from "@/lib/cart"
 import { brandConfig } from "@/config/brand.config"
 import { formatRatingLabel, formatSoldLabel } from "@/lib/social-proof"
@@ -63,11 +64,8 @@ export default function PdpClient({ product }: { product: ProductDetail }) {
   const discountPercent = hasDiscount
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0
-  const pixPrice = Math.round(price * 0.9)
-  const installment = (price / 3 / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  })
+  const pixPrice = pixPriceOf(price)
+  const installment = formatBRL(installmentOf(price, 3))
 
   const stock = selectedVariant?.inventory_quantity ?? 0
 

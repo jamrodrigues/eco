@@ -341,9 +341,5 @@ export async function postProductReview(
   }
 }
 
-export function formatBRL(cents: number) {
-  return (cents / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  })
-}
+// Valores do Medusa estão em REAIS; ver src/lib/money.ts.
+export { formatBRL } from "./money"
