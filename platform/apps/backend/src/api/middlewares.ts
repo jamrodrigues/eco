@@ -1,6 +1,7 @@
 import { authenticate, configureStoreSearch, defineMiddlewares } from '@medusajs/framework/http'
 import { hyperlocalContext } from './middlewares/hyperlocal-context'
 import { accessControlGuard } from './middlewares/access-control'
+import { cartChannelGuard } from './middlewares/cart-channel-guard'
 
 // The product index declares filterable `status` and `sales_channel_ids`, so
 // the route narrows it to published products in the key's sales channels.
@@ -26,6 +27,12 @@ export default defineMiddlewares({
       method: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
       matcher: '/admin/*',
       middlewares: [accessControlGuard],
+    },
+    {
+      // Cliente nao pode mover o carrinho de canal de vendas.
+      method: ['POST'],
+      matcher: '/store/carts/:id',
+      middlewares: [cartChannelGuard],
     },
     {
       method: ['POST'],

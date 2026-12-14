@@ -7,6 +7,7 @@ import {
   getSettings,
 } from "../modules/store-coins/ledger"
 import { checkBrDiscountsConsistency } from "./br-pricing"
+import { checkManualPaymentAllowed } from "./manual-payment"
 
 /**
  * Trava no servidor ao completar o carrinho: as credit lines "br_discounts"
@@ -14,6 +15,7 @@ import { checkBrDiscountsConsistency } from "./br-pricing"
  *  - Pix marcado com cartão/boleto é recusado;
  *  - linha obsoleta (itens reduzidos depois do br-discounts) é recusada,
  *    inclusive no caso total <= 0 sem payment session.
+ * Também recusa pagamento manual (pp_system_default) na Store API.
  * Usa só dados do servidor: totais do carrinho (completeCartFields), credit
  * lines e razão de moedas (via container do hook). Nada do metadata do
  * carrinho, que o cliente escreve.
@@ -23,6 +25,12 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   const providerIds: string[] = (c?.payment_collection?.payment_sessions ?? []).map(
     (s: any) => String(s.provider_id)
   )
+
+  // Pagamento manual nunca na Store API (so balcao, que nao usa este fluxo).
+  const manual = checkManualPaymentAllowed({ providerIds })
+  if (!manual.ok) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, manual.message!)
+  }
 
   let customerId: string | undefined = c?.customer_id
   if (!customerId) {
